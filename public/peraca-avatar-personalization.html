@@ -1,0 +1,2374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PERACA Avatar - Personalization System</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    
+    .container {
+      background: white;
+      border-radius: 10px;
+      padding: 30px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    h1 {
+      color: #333;
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    
+    .main-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .top-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .bottom-row {
+      width: 100%;
+    }
+
+    .right-column {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    @media (max-width: 1200px) {
+      .top-row {
+        grid-template-columns: 1fr;
+      }
+    }
+    
+    .avatar-section, .control-section {
+      background: #f8f9fa;
+      padding: 20px;
+      border-radius: 10px;
+    }
+    
+    .avatar-section h2, .control-section h2 {
+      margin-top: 0;
+      color: #555;
+    }
+    
+    #avatarVideo {
+      width: 100%;
+      height: 400px;
+      background: #000;
+      border-radius: 8px;
+      object-fit: contain;
+      margin-bottom: 15px;
+    }
+    
+    #avatarCanvas {
+      width: 100%;
+      height: 400px;
+      border-radius: 8px;
+      object-fit: contain;
+      display: none;
+      background: 
+        linear-gradient(45deg, #f0f0f0 25%, transparent 25%),
+        linear-gradient(-45deg, #f0f0f0 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #f0f0f0 75%),
+        linear-gradient(-45deg, transparent 75%, #f0f0f0 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    }
+
+    #avatarCanvas.bg-office-photo {
+      background-image: url('https://www.uts.edu.au/globalassets/sites/default/files/2021-09/building-2_uts-central_studentspaces.jpg');
+      background-size: cover;
+      background-position: center;
+    }
+
+    #avatarCanvas.bg-office {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    #avatarCanvas.bg-friendly {
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    }
+
+    #avatarCanvas.bg-tech {
+      background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    }
+
+    #avatarCanvas.bg-neutral {
+      background: linear-gradient(135deg, #e0e0e0 0%, #ffffff 100%);
+    }
+
+    #avatarCanvas.bg-nature {
+      background: linear-gradient(135deg, #56ab2f 0%, #a8e063 100%);
+    }
+    
+    .conversation-area {
+      background: white;
+      border-radius: 8px;
+      padding: 15px;
+      margin: 15px 0;
+      height: 150px;
+      overflow-y: auto;
+      border: 1px solid #ddd;
+    }
+    
+    .message {
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 8px;
+    }
+    
+    .user-message {
+      background: #e3f2fd;
+      text-align: right;
+    }
+    
+    .avatar-message {
+      background: #f1f8e9;
+    }
+    
+    .system-message {
+      background: #fff3e0;
+      font-style: italic;
+      font-size: 0.9em;
+    }
+    
+    .chat-input-area {
+      display: flex;
+      gap: 10px;
+      margin-top: 15px;
+    }
+    
+    #messageInput {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 16px;
+    }
+    
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    
+    button:hover {
+      background: #0056b3;
+    }
+    
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    
+    button.success {
+      background: #28a745;
+    }
+    
+    button.danger {
+      background: #dc3545;
+    }
+    
+    .status {
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 5px;
+      background: #e9ecef;
+      font-size: 12px;
+      font-family: monospace;
+      max-height: 100px;
+      overflow-y: auto;
+    }
+    
+    .status.success {
+      background: #d4edda;
+      color: #155724;
+    }
+    
+    .status.error {
+      background: #f8d7da;
+      color: #721c24;
+    }
+    
+    .voice-section {
+      margin: 20px 0;
+      padding: 15px;
+      background: #e8f5e8;
+      border-radius: 8px;
+    }
+    
+    .voice-section h3 {
+      margin: 0 0 10px 0;
+      color: #2e7d32;
+    }
+    
+    .mic-btn {
+      width: 100%;
+      padding: 15px;
+      font-size: 16px;
+      background: #4caf50;
+      transition: all 0.3s;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+    
+    .mic-btn:hover {
+      background: #45a049;
+    }
+    
+    .mic-btn.recording {
+      background: #f44336;
+      animation: pulse 1s infinite;
+    }
+    
+    .voice-status {
+      background: white;
+      padding: 10px;
+      border-radius: 5px;
+      margin: 10px 0;
+      font-size: 12px;
+      font-family: monospace;
+    }
+    
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.7; }
+      100% { opacity: 1; }
+    }
+    
+    .context-display {
+      background: #e8f5e8;
+      padding: 10px;
+      border-radius: 5px;
+      margin: 10px 0;
+      font-size: 12px;
+      border-left: 4px solid #28a745;
+    }
+    
+    .conversation-logging {
+      background: #fff9c4;
+      border: 1px solid #fbc02d;
+      border-radius: 8px;
+      padding: 15px;
+      margin: 20px 0;
+    }
+    
+    .conversation-logging h3 {
+      margin: 0 0 10px 0;
+      color: #f57f17;
+    }
+    
+    .log-status {
+      background: white;
+      padding: 10px;
+      border-radius: 5px;
+      margin: 10px 0;
+      font-size: 12px;
+      border-left: 4px solid #fbc02d;
+    }
+
+    .personalization-badge {
+      background: linear-gradient(45deg, #4CAF50, #8BC34A);
+      color: white;
+      padding: 5px 10px;
+      border-radius: 15px;
+      font-size: 12px;
+      font-weight: bold;
+      display: inline-block;
+      margin: 5px 0;
+    }
+
+    .profile-display {
+      background: #e8f5e9;
+      border: 1px solid #4caf50;
+      border-radius: 8px;
+      padding: 15px;
+      margin: 15px 0;
+    }
+
+    .profile-item {
+      margin: 8px 0;
+      padding: 8px;
+      background: white;
+      border-radius: 5px;
+      font-size: 13px;
+    }
+
+    .profile-label {
+      font-weight: bold;
+      color: #2e7d32;
+    }
+
+    /* NEW: Dynamic profile updates section */
+    .dynamic-profile-display {
+      background: #fff3e0;
+      border: 1px solid #ff9800;
+      border-radius: 8px;
+      padding: 15px;
+      margin: 15px 0;
+    }
+
+    .dynamic-item {
+      margin: 8px 0;
+      padding: 8px;
+      background: white;
+      border-radius: 5px;
+      font-size: 12px;
+      border-left: 3px solid #ff9800;
+    }
+
+    .update-timestamp {
+      font-size: 10px;
+      color: #666;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🤖 PERACA Avatar - Personalization System</h1>
+    <div class="personalization-badge">🎯 Focus: User Profile & Context-Based Responses + Dynamic Learning</div>
+    
+    <div class="main-layout">
+      <!-- TOP ROW: Avatar Display -->
+      <div class="top-row">
+        
+        <!-- Avatar Display (LEFT) -->
+        <div class="avatar-section">
+          <h2>🤖 Personalized Avatar</h2>
+          
+          <div style="position: relative; width: 100%; height: 500px;">
+            <video id="avatarVideo" autoplay playsinline style="display: block; width: 100%; height: 100%;"></video>
+            <canvas id="avatarCanvas" style="display: none; width: 100%; height: 100%;"></canvas>
+          </div>
+
+          <!-- Chroma Key Controls -->
+          <div style="margin-top: 10px; padding: 10px; background: #f5f5f5; border-radius: 5px;">
+            <label style="display: flex; align-items: center; margin-bottom: 10px;">
+              <input type="checkbox" id="chromaKeyToggle" style="margin-right: 8px;" />
+              <span style="font-weight: bold;">🎨 Remove Green Screen</span>
+            </label>
+            
+            <div id="backgroundSelector" style="display: none; margin-top: 10px;">
+              <label style="font-weight: bold; display: block; margin-bottom: 5px;">Choose Background:</label>
+              <select id="backgroundSelect" style="padding: 8px; border-radius: 5px; width: 100%; border: 1px solid #ddd;">
+                <option value="">Transparent (Checkered)</option>
+                <option value="bg-office">Professional Office (Purple)</option>
+                <option value="bg-friendly">Friendly Warm (Pink)</option>
+                <option value="bg-tech">Modern Tech (Blue)</option>
+                <option value="bg-neutral">Neutral Professional (Gray)</option>
+                <option value="bg-nature">Nature/Outdoor (Green)</option>
+                <option value="bg-office-photo">Modern Office Photo</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- WebSocket Status -->
+          <div class="task-mode-selector" style="background: #e8f4fd; margin-top: 10px;">
+            <h3>📡 WebSocket Response Capture</h3>
+            <div id="websocketStatus" style="padding: 10px; background: white; border-radius: 5px; font-size: 11px; font-family: monospace;">
+              <span style="color: #999;">⏳ Waiting for connection...</span>
+            </div>
+            <div style="margin-top: 10px; font-size: 11px; color: #666;">
+              Captures avatar responses word-by-word via WebSocket for 100% accuracy
+            </div>
+          </div>
+
+          <!-- Control Buttons -->
+          <div style="display: flex; gap: 10px; margin-top: 15px;">
+            <button id="initBtn" onclick="initializeAvatar()">Initialize Avatar</button>
+            <button id="startConversationBtn" onclick="enableConversation()" disabled class="success">Start Conversation</button>
+            <button id="stopBtn" onclick="stopAvatar()" disabled class="danger">Stop</button>
+          </div>
+
+          <div class="status" id="avatarStatus" style="margin-top: 10px;">Ready to initialize personalization avatar...</div>
+        </div>
+
+        <!-- User Profile Display (RIGHT) -->
+        <div class="avatar-section">
+          <h2>👤 User Profile & Context</h2>
+          
+          <!-- Static Profile -->
+          <div class="profile-display">
+            <h3 style="margin-top: 0; color: #2e7d32;">📋 Base User Profile</h3>
+            <div class="profile-item">
+              <span class="profile-label">Name:</span> <span id="profileName">Moha</span>
+            </div>
+            <div class="profile-item">
+              <span class="profile-label">Field:</span> <span id="profileField">Computer Science and Technology</span>
+            </div>
+            <div class="profile-item">
+              <span class="profile-label">Interests:</span> <span id="profileInterests">Sports, Travel, Cooking, Technology</span>
+            </div>
+            <div class="profile-item">
+              <span class="profile-label">Current Goal:</span> <span id="profileGoal">Career advancement and personal growth</span>
+            </div>
+            <div class="profile-item">
+              <span class="profile-label">Achievement:</span> <span id="profileAchievement">Master's degree</span>
+            </div>
+            <div class="profile-item">
+              <span class="profile-label">Personality:</span> <span id="profilePersonality">Outgoing, Optimistic, Reliable</span>
+            </div>
+          </div>
+
+          <!-- NEW: Dynamic Profile Updates -->
+          <div class="dynamic-profile-display">
+            <h3 style="margin-top: 0; color: #e65100;">🔄 Dynamic Profile Updates</h3>
+            <div id="dynamicProfileContainer" style="max-height: 200px; overflow-y: auto;">
+              <div style="text-align: center; color: #999; padding: 20px;">
+                No dynamic updates yet - say phrases like "I like...", "I love...", "I hate..." to update your profile!
+              </div>
+            </div>
+          </div>
+
+          <!-- Voice Input Section -->
+          <div class="control-section">
+            <h4>🎤 Voice Input</h4>
+            <button id="micBtn" class="mic-btn" onclick="toggleMicrophone()" disabled>🎤 Click & Speak</button>
+            <div class="voice-status" id="voiceStatus">Whisper AI ready when avatar is connected</div>
+            
+            <button onclick="forceResetVoiceRecognition()" style="width: 100%; margin-top: 3px; background: #ff9800;">
+              🔄 Reset Voice (If Stuck)
+            </button>
+
+            <!-- NEW: Continuous Mode -->
+            <div style="margin-top: 10px; padding: 10px; background: #e8f4fd; border-radius: 4px;">
+              <h4 style="margin: 0 0 10px 0; color: #1976d2;">🔄 Conversation Mode</h4>
+              <button id="continuousModeBtn" onclick="toggleContinuousMode()" style="width: 100%; margin-bottom: 10px; background: #2196f3;">
+                🔄 Start Continuous Mode
+              </button>
+              <div id="conversationIndicator" style="display: none; text-align: center; padding: 10px; border-radius: 5px; font-weight: bold;">
+                🎤 Your turn to speak...
+              </div>
+              <button id="forceSwitchBtn" onclick="forceSwitchToUser()" style="display: none; width: 100%; margin-top: 5px; background: #ff9800; font-size: 12px;">
+                ⚡ Force My Turn (if stuck)
+              </button>
+            </div>
+          </div>
+
+          <!-- Context Injection -->
+          <div class="control-section" style="margin-top: 20px;">
+            <h2>💡 Inject Custom Context</h2>
+            <textarea id="injectMessage" rows="3" placeholder="e.g., 'Focus on sports and fitness advice'" style="width: 100%; padding: 8px; border-radius: 5px;"></textarea>
+            <button onclick="updateContext()" id="injectBtn" disabled style="width: 100%; margin-top: 5px;">Update Knowledge Context</button>
+            <button onclick="clearContext()" id="clearBtn" disabled style="width: 100%; margin-top: 5px; background: #6c757d;">Clear Context</button>
+            
+            <div id="activeContext" class="context-display" style="display: none; margin-top: 10px;">
+              <strong>Active Context:</strong> <span id="contextText">None</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- BOTTOM ROW: Conversation Log (Full Width) -->
+      <div class="bottom-row">
+        <div class="avatar-section">
+          <h2>💬 Personalized Conversation Log</h2>
+          <div class="conversation-area" id="conversationArea" style="height: 400px;">
+            <div class="system-message">Personalization System Active - Avatar will use your profile in responses</div>
+          </div>
+          
+          <!-- Chat Input -->
+          <div class="chat-input-area" style="margin-top: 10px;">
+            <input type="text" id="messageInput" placeholder="Type message or use voice input..." disabled>
+            <button id="sendBtn" onclick="sendMessage()" disabled>Send</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: Controls -->
+      <div class="right-column">
+        
+        <!-- Conversation Logging Controls -->
+        <div class="control-section" style="margin-top: 20px; background: #fff9c4;">
+          <h2>📝 Conversation Logging</h2>
+          <button onclick="exportConversationLog()" style="width: 100%; margin-bottom: 10px; background: #4caf50;">
+            💾 Export Conversation Log (JSON)
+          </button>
+          <button onclick="clearConversationLog()" style="width: 100%; background: #f44336;">
+            🗑️ Clear Current Log
+          </button>
+          <div class="log-status" id="logStatus" style="margin-top: 10px;">
+            Logging ready - Start conversation to begin recording
+          </div>
+        </div>
+
+        <!-- Personalization Test Controls -->
+        <div class="control-section" style="margin-top: 20px; background: #e8f5e9;">
+          <h2>🎯 Test Personalization</h2>
+          <button onclick="testPersonalization('interests')" style="width: 100%; margin-bottom: 10px;">
+            Test: Ask about my interests
+          </button>
+          <button onclick="testPersonalization('goals')" style="width: 100%; margin-bottom: 10px;">
+            Test: Ask about my goals
+          </button>
+          <button onclick="testPersonalization('achievements')" style="width: 100%;">
+            Test: Ask about my achievements
+          </button>
+        </div>
+
+        <div class="status" id="controlStatus" style="margin-top: 20px;">Personalization system loading...</div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- JavaScript Section -->
+  <script>
+    // ========================================
+    // PERSONALIZATION AVATAR - CORE VARIABLES
+    // ========================================
+    // FROM ORIGINAL: Global variables for avatar connection
+    let accessToken = null;
+    let sessionInfo = null;
+    let peerConnection = null;
+    let conversationActive = false;
+    let knowledgeContext = '';
+    
+    // FROM ORIGINAL: Voice variables
+    let recognition = null;
+    let isRecording = false;
+    let speechStartTime = null;
+    let speechEndTime = null;
+    let finalTranscript = '';
+    let speechTimer = null;
+    
+    // FROM ORIGINAL: Media recording variables
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let recordingStream = null;
+    
+    // FROM ORIGINAL: Chroma key processing
+    let stopChromaKeyProcessing = null;
+
+    // FROM ORIGINAL: Continuous conversation mode variables
+    let continuousMode = false;
+    let listeningForUser = false;
+    let listeningForAvatar = false;
+    let continuousRecorder = null;
+    let continuousStream = null;
+    let continuousAudioChunks = [];
+    let userSilenceTimer = null;
+    let avatarSilenceTimer = null;
+    let currentSpeaker = null;
+
+    // FROM ORIGINAL: WebSocket response capture variables
+    let capturedResponse = '';
+    let currentTaskId = null;
+    let responseStartTime = null;
+    let isCapturing = false;
+    let avatarResponseStartTime = null;
+    let currentAvatarLogIndex = null;
+    let accumulatedResponse = '';
+    
+    // ========================================
+    // PERSONALIZATION: USER PROFILE SYSTEM
+    // FROM ORIGINAL: Complete user profile
+    // ========================================
+    const userProfile = {
+      name: 'Moha',
+      interests: ['Sports', 'Travel', 'Cooking', 'Technology'],
+      field: 'Computer Science and Technology',
+      entertainment: ['Comedy', 'Crime shows', 'Animation'],
+      cuisine: ['Italian', 'Indian', 'Middle Eastern'],
+      music: ['Pop', 'Hip-Hop/Rap', 'Arabic'],
+      goal: 'Career advancement and personal growth',
+      challenge: 'Balancing multiple responsibilities',
+      personality: ['Outgoing', 'Optimistic', 'Reliable'],
+      achievements: ['Master degree in Computer Science', 'Technology expertise', 'Multilingual abilities'],
+      background: 'Tech professional with diverse cultural interests',
+      strengths: ['Technical skills', 'Cultural adaptability', 'Social connections', 'Continuous learning mindset']
+    };
+
+    // NEW: Dynamic profile updates storage
+    let dynamicProfileUpdates = [];
+    
+    // ========================================
+    // PERSONALIZATION: CONVERSATION LOGGING
+    // FROM ORIGINAL: Enhanced conversation logging system
+    // ========================================
+    let conversationLog = {
+      sessionId: null,
+      startTime: null,
+      avatar: {
+        name: 'PERACA',
+        model: 'anna_public_3_20240108',
+        mode: 'personalization'
+      },
+      user: {
+        name: 'Moha',
+        profile: userProfile,
+        dynamicUpdates: [] // NEW: Track dynamic updates in log
+      },
+      conversations: []
+    };
+    
+    // FROM ORIGINAL: Initialize conversation logging
+    function initializeConversationLog() {
+      conversationLog.sessionId = 'personalization_session_' + Date.now();
+      conversationLog.startTime = new Date().toISOString();
+      conversationLog.conversations = [];
+      conversationLog.user.dynamicUpdates = []; // NEW: Reset dynamic updates
+      
+      document.getElementById('logStatus').innerHTML = 
+        `Logging active - Session: ${conversationLog.sessionId}`;
+      
+      console.log('Personalization logging started:', conversationLog.sessionId);
+      addToStatusLog('Personalization conversation logging initialized');
+    }
+    
+    // FROM ORIGINAL: Log user speech with profile context
+    function logUserSpeech(transcript, conversationType = 'voice') {
+      const entry = {
+        type: 'user',
+        speaker: conversationLog.user.name,
+        content: transcript,
+        conversationType: conversationType,
+        timestamp: {
+          start: new Date(speechStartTime).toISOString(),
+          end: new Date(speechEndTime).toISOString(),
+          duration: ((speechEndTime - speechStartTime) / 1000).toFixed(2) + ' seconds'
+        },
+        personalization: {
+          profileUsed: true,
+          detectedTopics: analyzeUserTopics(transcript),
+          dynamicUpdatesDetected: detectDynamicProfileUpdates(transcript) // NEW
+        }
+      };
+      
+      conversationLog.conversations.push(entry);
+      
+      document.getElementById('logStatus').innerHTML = 
+        `Logged user ${conversationType}: "${transcript.substring(0, 30)}..."`;
+      
+      console.log('Logged user speech:', entry);
+    }
+    
+    // FROM ORIGINAL: Log avatar responses with personalization details
+    function logAvatarResponse(message, personalizationApplied, startTime) {
+      const entry = {
+        type: 'avatar',
+        speaker: conversationLog.avatar.name,
+        content: message,
+        timestamp: {
+          start: new Date(startTime).toISOString(),
+          end: new Date().toISOString(),
+          duration: ((Date.now() - startTime) / 1000).toFixed(2) + ' seconds'
+        },
+        personalization: {
+          applied: personalizationApplied,
+          profileElements: personalizationApplied.profileElements || [],
+          contextUsed: knowledgeContext || 'none'
+        },
+        captureMethod: 'WebSocket DataChannel', // NEW: Always WebSocket
+        captureConfidence: 'perfect' // NEW
+      };
+      
+      conversationLog.conversations.push(entry);
+      
+      document.getElementById('logStatus').innerHTML = 
+        `Logged avatar response with personalization`;
+      
+      console.log('Logged avatar response:', entry);
+      return conversationLog.conversations.length - 1;
+    }
+
+    // NEW: Detect and process dynamic profile updates
+    function detectDynamicProfileUpdates(text) {
+      const updates = [];
+      const lowerText = text.toLowerCase();
+      const timestamp = new Date().toISOString();
+
+      // Pattern detection for preferences
+      const patterns = [
+        {
+          regex: /(?:i love|i really love|i absolutely love)\s+([^.,!?]+)/gi,
+          type: 'strong_like',
+          strength: 'love'
+        },
+        {
+          regex: /(?:i like|i enjoy|i prefer)\s+([^.,!?]+)/gi,
+          type: 'like',
+          strength: 'like'
+        },
+        {
+          regex: /(?:i hate|i don't like|i dislike)\s+([^.,!?]+)/gi,
+          type: 'dislike',
+          strength: 'dislike'
+        },
+        {
+          regex: /(?:my favorite|my favourite)\s+([^.,!?]+)/gi,
+          type: 'favorite',
+          strength: 'favorite'
+        },
+        {
+          regex: /(?:i'm interested in|i'm into)\s+([^.,!?]+)/gi,
+          type: 'interest',
+          strength: 'interest'
+        }
+      ];
+
+      patterns.forEach(pattern => {
+        let match;
+        while ((match = pattern.regex.exec(lowerText)) !== null) {
+          const item = match[1].trim();
+          
+          if (item && item.length > 2 && item.length < 50) {
+            const update = {
+              type: pattern.type,
+              strength: pattern.strength,
+              item: item,
+              timestamp: timestamp,
+              originalPhrase: match[0]
+            };
+            
+            updates.push(update);
+            
+            // Add to global dynamic updates
+            dynamicProfileUpdates.push(update);
+            
+            // Add to conversation log
+            conversationLog.user.dynamicUpdates.push(update);
+            
+            // Update UI
+            updateDynamicProfileUI(update);
+            
+            addToStatusLog(`🔄 Dynamic update: ${pattern.strength} "${item}"`);
+          }
+        }
+      });
+
+      return updates;
+    }
+
+    // NEW: Update dynamic profile UI
+    function updateDynamicProfileUI(update) {
+      const container = document.getElementById('dynamicProfileContainer');
+      
+      // Remove "no updates" message if it exists
+      if (container.querySelector('div[style*="text-align: center"]')) {
+        container.innerHTML = '';
+      }
+
+      const updateDiv = document.createElement('div');
+      updateDiv.className = 'dynamic-item';
+      
+      const emoji = {
+        'love': '❤️',
+        'like': '👍',
+        'dislike': '👎',
+        'favorite': '⭐',
+        'interest': '🎯'
+      }[update.strength] || '📝';
+
+      updateDiv.innerHTML = `
+        ${emoji} <strong>${update.strength.toUpperCase()}:</strong> ${update.item}
+        <div class="update-timestamp">Detected: ${new Date(update.timestamp).toLocaleString()}</div>
+      `;
+      
+      container.insertBefore(updateDiv, container.firstChild);
+
+      // Keep only last 10 updates visible
+      while (container.children.length > 10) {
+        container.removeChild(container.lastChild);
+      }
+    }
+    
+    // ========================================
+    // PERSONALIZATION: TOPIC ANALYSIS SYSTEM
+    // FROM ORIGINAL: Intelligent context analysis
+    // ========================================
+    function analyzeUserTopics(userMessage) {
+      const lowerMessage = userMessage.toLowerCase();
+      let detectedTopics = [];
+      
+      // FROM ORIGINAL: Work/Career detection
+      if (lowerMessage.match(/\b(work|job|career|professional|office|meeting|project|deadline|boss|colleague|promotion|salary|interview)\b/)) {
+        detectedTopics.push({
+          topic: 'work_career',
+          relevance: 'high',
+          profileConnection: `${userProfile.field} background and "${userProfile.goal}"`
+        });
+      }
+      
+      // FROM ORIGINAL: Technology detection
+      if (lowerMessage.match(/\b(technology|tech|computer|programming|software|coding|app|website|digital|AI|system|database)\b/)) {
+        detectedTopics.push({
+          topic: 'technology',
+          relevance: 'high',
+          profileConnection: `Expertise in ${userProfile.field}`
+        });
+      }
+      
+      // FROM ORIGINAL: Stress/Balance detection
+      if (lowerMessage.match(/\b(stress|overwhelm|busy|tired|exhausted|pressure|deadline|time|schedule|manage|balance)\b/)) {
+        detectedTopics.push({
+          topic: 'stress_balance',
+          relevance: 'high',
+          profileConnection: `Challenge: "${userProfile.challenge}"`
+        });
+      }
+      
+      // FROM ORIGINAL: Entertainment detection
+      if (lowerMessage.match(/\b(movie|show|watch|entertainment|fun|relax|weekend|free time|hobby)\b/)) {
+        detectedTopics.push({
+          topic: 'entertainment',
+          relevance: 'medium',
+          profileConnection: `Interests: ${userProfile.entertainment.join(', ')}`
+        });
+      }
+      
+      // FROM ORIGINAL: Food/Cooking detection
+      if (lowerMessage.match(/\b(food|cook|eat|restaurant|recipe|meal|dinner|lunch|hungry|taste|flavor)\b/)) {
+        detectedTopics.push({
+          topic: 'food_cooking',
+          relevance: 'medium',
+          profileConnection: `Cooking interest and ${userProfile.cuisine.join(', ')} cuisine preference`
+        });
+      }
+      
+      // FROM ORIGINAL: Travel detection
+      if (lowerMessage.match(/\b(travel|trip|vacation|visit|country|city|flight|hotel|explore|adventure)\b/)) {
+        detectedTopics.push({
+          topic: 'travel',
+          relevance: 'medium',
+          profileConnection: `Travel interest and adventurous spirit`
+        });
+      }
+      
+      // FROM ORIGINAL: Sports detection
+      if (lowerMessage.match(/\b(sport|exercise|gym|fitness|game|team|match|play|physical|health|active)\b/)) {
+        detectedTopics.push({
+          topic: 'sports',
+          relevance: 'medium',
+          profileConnection: `Sports interest and active lifestyle`
+        });
+      }
+      
+      // FROM ORIGINAL: Music detection
+      if (lowerMessage.match(/\b(music|song|listen|hear|sound|beat|rhythm|artist|album|playlist)\b/)) {
+        detectedTopics.push({
+          topic: 'music',
+          relevance: 'medium',
+          profileConnection: `${userProfile.music.join(', ')} music taste`
+        });
+      }
+      
+      // FROM ORIGINAL: Learning detection
+      if (lowerMessage.match(/\b(learn|study|education|course|skill|knowledge|improve|develop|grow|master)\b/)) {
+        detectedTopics.push({
+          topic: 'learning',
+          relevance: 'high',
+          profileConnection: `${userProfile.achievements[0]} and continuous learning mindset`
+        });
+      }
+      
+      // FROM ORIGINAL: Social/Relationships detection
+      if (lowerMessage.match(/\b(friend|family|social|people|relationship|connect|talk|meet|party|group)\b/)) {
+        detectedTopics.push({
+          topic: 'social',
+          relevance: 'medium',
+          profileConnection: `${userProfile.personality[0]} personality`
+        });
+      }
+      
+      // FROM ORIGINAL: Problem-solving detection
+      if (lowerMessage.match(/\b(problem|solution|fix|help|issue|challenge|difficult|solve|figure out)\b/)) {
+        detectedTopics.push({
+          topic: 'problem_solving',
+          relevance: 'high',
+          profileConnection: `Analytical ${userProfile.field} background and ${userProfile.personality[2]} nature`
+        });
+      }
+      
+      // FROM ORIGINAL: Achievement/Success detection
+      if (lowerMessage.match(/\b(success|achieve|accomplish|goal|win|proud|complete|finish|done)\b/)) {
+        detectedTopics.push({
+          topic: 'achievement',
+          relevance: 'high',
+          profileConnection: `Goal: "${userProfile.goal}" and ${userProfile.achievements[0]}`
+        });
+      }
+      
+      // FROM ORIGINAL: Future/Planning detection
+      if (lowerMessage.match(/\b(future|plan|next|tomorrow|goal|want|hope|expect|dream|vision)\b/)) {
+        detectedTopics.push({
+          topic: 'future_planning',
+          relevance: 'high',
+          profileConnection: `Focus on "${userProfile.goal}"`
+        });
+      }
+      
+      return detectedTopics;
+    }
+    
+    // ========================================
+    // PERSONALIZATION: RESPONSE GENERATION
+    // FROM ORIGINAL: Build personalized prompts
+    // ========================================
+    function buildPersonalizedPrompt(userMessage, detectedTopics) {
+      const userName = userProfile.name;
+      
+      // FROM ORIGINAL: Generate personalizations based on detected topics
+      let personalizations = [];
+      
+      detectedTopics.forEach(topic => {
+        personalizations.push(`Given ${topic.profileConnection}, this is relevant to ${userName}.`);
+      });
+      
+      // NEW: Add dynamic profile updates to context
+      let dynamicContext = '';
+      if (dynamicProfileUpdates.length > 0) {
+        const recentUpdates = dynamicProfileUpdates.slice(-5); // Last 5 updates
+        const updatesSummary = recentUpdates.map(u => `${u.strength}: ${u.item}`).join(', ');
+        dynamicContext = `\n\nRECENT PREFERENCES LEARNED: ${updatesSummary}`;
+      }
+      
+      // FROM ORIGINAL: Limit to top 2 personalizations
+      const topPersonalizations = personalizations.slice(0, 2);
+      
+      let personalizationContext = '';
+      if (topPersonalizations.length > 0) {
+        personalizationContext = topPersonalizations.join(' ');
+      } else {
+        personalizationContext = `${userName} has a ${userProfile.achievements[0]} and works in ${userProfile.field}.`;
+      }
+      
+      // FROM ORIGINAL: Build comprehensive personalized prompt
+      let comprehensivePrompt = `USER PROFILE CONTEXT: ${personalizationContext}${dynamicContext}
+
+USER BACKGROUND:
+- Name: ${userName}
+- Field: ${userProfile.field}
+- Goal: ${userProfile.goal}
+- Achievements: ${userProfile.achievements.join(', ')}
+- Personality: ${userProfile.personality.join(', ')}
+- Interests: ${userProfile.interests.join(', ')}
+
+RESPONSE RULES:
+- Respond DIRECTLY to what ${userName} said
+- Naturally weave in relevant profile details
+- Reference their background when appropriate
+- Keep it conversational and personal
+- 2-4 sentences maximum
+
+USER SAID: "${userMessage}"
+
+RESPOND: Use ${userName}'s profile context to give a personalized, relevant response.`;
+      
+      // FROM ORIGINAL: Add custom context if provided
+      if (knowledgeContext) {
+        comprehensivePrompt = `Additional Context: ${knowledgeContext}\n\n${comprehensivePrompt}`;
+      }
+      
+      return comprehensivePrompt;
+    }
+    
+    // ========================================
+    // UTILITY FUNCTIONS
+    // FROM ORIGINAL: Helper functions
+    // ========================================
+    function updateStatus(elementId, message, type = '') {
+      const element = document.getElementById(elementId);
+      const timestamp = new Date().toLocaleTimeString();
+      element.innerHTML += `[${timestamp}] ${message}<br>`;
+      element.className = 'status ' + type;
+      element.scrollTop = element.scrollHeight;
+    }
+    
+    function addToConversation(sender, message, type = '') {
+      const area = document.getElementById('conversationArea');
+      const messageDiv = document.createElement('div');
+      messageDiv.className = `message ${type}`;
+      messageDiv.innerHTML = `<strong>${sender}:</strong> ${message}`;
+      area.appendChild(messageDiv);
+      area.scrollTop = area.scrollHeight;
+    }
+    
+    function addToStatusLog(message) {
+      const element = document.getElementById('controlStatus');
+      const timestamp = new Date().toLocaleTimeString();
+      element.innerHTML += `[${timestamp}] ${message}<br>`;
+      element.scrollTop = element.scrollHeight;
+    }
+    
+    // FROM ORIGINAL: Update context display
+    function updateContextDisplay() {
+      const contextDiv = document.getElementById('activeContext');
+      const contextText = document.getElementById('contextText');
+      
+      if (knowledgeContext) {
+        contextDiv.style.display = 'block';
+        contextText.textContent = knowledgeContext;
+      } else {
+        contextDiv.style.display = 'none';
+      }
+    }
+    
+    // FROM ORIGINAL: Export conversation log
+
+    
+    function exportConversationLog() {
+    // Create a clean copy for export
+    const cleanLog = {
+        sessionId: conversationLog.sessionId,
+        startTime: conversationLog.startTime,
+        endTime: new Date().toISOString(),
+        duration: calculateSessionDuration(),
+        avatar: conversationLog.avatar,
+        user: {
+        name: conversationLog.user.name,
+        profile: conversationLog.user.profile,
+        // Only include final dynamic updates (not duplicated in each message)
+        dynamicUpdates: dynamicProfileUpdates.length > 0 ? {
+            totalUpdates: dynamicProfileUpdates.length,
+            updates: dynamicProfileUpdates
+        } : null
+        },
+        conversationSummary: {
+        totalMessages: conversationLog.conversations.length,
+        userMessages: conversationLog.conversations.filter(c => c.type === 'user').length,
+        avatarMessages: conversationLog.conversations.filter(c => c.type === 'avatar').length,
+        topicsDiscussed: getUniqueTopics(),
+        dynamicUpdatesCount: dynamicProfileUpdates.length
+        },
+        conversations: conversationLog.conversations.map(entry => {
+        // Clean up each entry
+        const cleanEntry = { ...entry };
+        
+        // For user messages, remove dynamicUpdatesDetected (it's in user.dynamicUpdates)
+        if (cleanEntry.type === 'user' && cleanEntry.personalization) {
+            const { dynamicUpdatesDetected, ...restPersonalization } = cleanEntry.personalization;
+            cleanEntry.personalization = {
+            ...restPersonalization,
+            // Just indicate IF updates were detected, not the full details
+            hadDynamicUpdates: dynamicUpdatesDetected && dynamicUpdatesDetected.length > 0
+            };
+        }
+        
+        return cleanEntry;
+        })
+    };
+    
+    const dataStr = JSON.stringify(cleanLog, null, 2);
+    const dataUri = 'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
+    
+    const exportFileDefaultName = `personalization_conversation_${conversationLog.sessionId}.json`;
+    
+    const linkElement = document.createElement('a');
+    linkElement.setAttribute('href', dataUri);
+    linkElement.setAttribute('download', exportFileDefaultName);
+    linkElement.click();
+    
+    document.getElementById('logStatus').innerHTML = 
+        `✅ Exported ${conversationLog.conversations.length} entries with ${dynamicProfileUpdates.length} dynamic updates`;
+    
+    addToStatusLog(`Exported clean JSON with session summary`);
+    }
+
+    // Helper function to calculate session duration
+    function calculateSessionDuration() {
+    if (!conversationLog.startTime) return 'N/A';
+    
+    const start = new Date(conversationLog.startTime);
+    const end = new Date();
+    const durationMs = end - start;
+    
+    const minutes = Math.floor(durationMs / 60000);
+    const seconds = Math.floor((durationMs % 60000) / 1000);
+    
+    return `${minutes}m ${seconds}s`;
+    }
+
+    // Helper function to get unique topics discussed
+    function getUniqueTopics() {
+    const topics = new Set();
+    
+    conversationLog.conversations.forEach(entry => {
+        if (entry.type === 'user' && entry.personalization && entry.personalization.detectedTopics) {
+        entry.personalization.detectedTopics.forEach(topic => {
+            topics.add(topic.topic);
+        });
+        }
+    });
+    
+    return Array.from(topics);
+    }
+
+    
+    // FROM ORIGINAL: Clear conversation log
+    function clearConversationLog() {
+      conversationLog.conversations = [];
+      conversationLog.sessionId = 'personalization_session_' + Date.now();
+      conversationLog.startTime = new Date().toISOString();
+      conversationLog.user.dynamicUpdates = []; // NEW: Clear dynamic updates
+      
+      document.getElementById('logStatus').innerHTML = 
+        `Log cleared - New session: ${conversationLog.sessionId}`;
+      
+      addToStatusLog('Conversation log cleared');
+    }
+    
+    // FROM ORIGINAL: Auto-save functionality
+    function startAutoSave() {
+      setInterval(() => {
+        try {
+          localStorage.setItem('conversationLog_' + conversationLog.sessionId, JSON.stringify(conversationLog));
+          console.log('Conversation auto-saved to localStorage');
+        } catch (e) {
+          console.error('Failed to save to localStorage:', e);
+        }
+      }, 300000); // 5 minutes
+    }
+
+    // ========================================
+    // WHISPER VOICE RECOGNITION SYSTEM
+    // FROM ORIGINAL: Complete Whisper integration
+    // ========================================
+    
+    function setupVoiceRecognition() {
+      console.log('Setting up Whisper-based voice recognition...');
+      
+      recognition = {
+        start: function() {
+          console.log('Whisper recognition start requested');
+          return true;
+        },
+        stop: function() {
+          console.log('Whisper recognition stop requested');
+          return true;
+        },
+        abort: function() {
+          console.log('Whisper recognition abort requested');
+          return true;
+        }
+      };
+      
+      updateVoiceStatus('Whisper-based voice recognition ready!', 'success');
+    }
+    
+    function toggleMicrophone() {
+      if (isRecording) {
+        stopWhisperRecording();
+      } else {
+        startWhisperRecording();
+      }
+    }
+    
+    async function startWhisperRecording() {
+      try {
+        updateVoiceStatus('Requesting microphone access...', '');
+        
+        recordingStream = await navigator.mediaDevices.getUserMedia({ 
+          audio: {
+            sampleRate: 44100,
+            channelCount: 1,
+            echoCancellation: true,
+            noiseSuppression: true
+          }
+        });
+        
+        const options = {
+          mimeType: 'audio/webm;codecs=opus'
+        };
+        
+        if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+          options.mimeType = 'audio/webm';
+          if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+            delete options.mimeType;
+          }
+        }
+        
+        mediaRecorder = new MediaRecorder(recordingStream, options);
+        audioChunks = [];
+        
+        mediaRecorder.ondataavailable = (event) => {
+          if (event.data.size > 0) {
+            audioChunks.push(event.data);
+          }
+        };
+        
+        mediaRecorder.onstop = async () => {
+          console.log('Whisper recording stopped, processing...');
+          
+          const audioBlob = new Blob(audioChunks, { 
+            type: mediaRecorder.mimeType || 'audio/webm' 
+          });
+          
+          if (audioBlob.size === 0) {
+            updateVoiceStatus('No audio captured. Try again.', 'error');
+            stopRecording();
+            return;
+          }
+          
+          updateVoiceStatus('Processing with Whisper AI...', '');
+          await sendAudioToWhisper(audioBlob);
+        };
+        
+        mediaRecorder.start(250);
+        isRecording = true;
+        speechStartTime = Date.now();
+        
+        document.getElementById('micBtn').classList.add('recording');
+        document.getElementById('micBtn').textContent = '🛑 Stop Recording';
+        
+        updateVoiceStatus('Recording with Whisper... (speak clearly)', 'success');
+        
+      } catch (error) {
+        updateVoiceStatus(`Microphone error: ${error.message}`, 'error');
+        console.error('Recording error:', error);
+      }
+    }
+    
+    function stopWhisperRecording() {
+      if (mediaRecorder && isRecording) {
+        mediaRecorder.stop();
+        
+        if (recordingStream) {
+          recordingStream.getTracks().forEach(track => track.stop());
+        }
+      }
+    }
+    
+    async function sendAudioToWhisper(audioBlob) {
+      try {
+        updateVoiceStatus('Sending to Whisper API...', '');
+        
+        const formData = new FormData();
+        formData.append('audio', audioBlob, 'recording.webm');
+        
+        const response = await fetch('/api/whisper-transcribe', {
+          method: 'POST',
+          body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (result.success && result.text && result.text.trim()) {
+          const transcript = result.text.trim();
+          speechEndTime = Date.now();
+          finalTranscript = transcript;
+          
+          updateVoiceStatus(`Whisper transcribed: "${transcript}"`, 'success');
+          
+          await processPersonalizedMessage(transcript, 'voice');
+          
+        } else {
+          updateVoiceStatus('Whisper could not understand the audio. Try again.', 'error');
+          stopRecording();
+        }
+        
+      } catch (error) {
+        updateVoiceStatus(`Whisper API error: ${error.message}`, 'error');
+        console.error('Whisper error:', error);
+        stopRecording();
+      }
+    }
+    
+    function forceResetVoiceRecognition() {
+      if (mediaRecorder && isRecording) {
+        try {
+          mediaRecorder.stop();
+        } catch (e) {
+          console.log('MediaRecorder stop error:', e);
+        }
+      }
+      
+      if (recordingStream) {
+        recordingStream.getTracks().forEach(track => track.stop());
+      }
+      
+      isRecording = false;
+      audioChunks = [];
+      mediaRecorder = null;
+      recordingStream = null;
+      
+      const micBtn = document.getElementById('micBtn');
+      micBtn.classList.remove('recording');
+      micBtn.textContent = '🎤 Click & Speak';
+      updateVoiceStatus('Whisper voice system reset - ready to use', '');
+      
+      setupVoiceRecognition();
+    }
+    
+    function stopRecording() {
+      isRecording = false;
+      speechEndTime = Date.now();
+      const micBtn = document.getElementById('micBtn');
+      micBtn.classList.remove('recording');
+      micBtn.textContent = '🎤 Click & Speak';
+      updateVoiceStatus('Ready for next message', '');
+    }
+    
+    function updateVoiceStatus(message, type = '') {
+      const element = document.getElementById('voiceStatus');
+      element.textContent = message;
+      element.className = 'voice-status ' + type;
+    }
+
+    // ========================================
+    // FROM ORIGINAL: CONTINUOUS CONVERSATION MODE
+    // ========================================
+
+    async function toggleContinuousMode() {
+      const btn = document.getElementById('continuousModeBtn');
+      const indicator = document.getElementById('conversationIndicator');
+      const forceBtn = document.getElementById('forceSwitchBtn');
+      
+      if (!continuousMode) {
+        try {
+          continuousMode = true;
+          btn.textContent = '🛑 Stop Continuous Mode';
+          btn.style.background = '#f44336';
+          forceBtn.style.display = 'block';
+          
+          document.getElementById('micBtn').disabled = true;
+          document.getElementById('micBtn').textContent = '🎤 (Continuous Mode Active)';
+          
+          await startContinuousListening();
+          
+          updateVoiceStatus('Continuous conversation mode active', 'success');
+          addToStatusLog('Started continuous conversation mode');
+          
+        } catch (error) {
+          console.error('Error starting continuous mode:', error);
+          updateVoiceStatus('Failed to start continuous mode: ' + error.message, 'error');
+          continuousMode = false;
+          btn.textContent = '🔄 Start Continuous Mode';
+          btn.style.background = '#2196f3';
+          forceBtn.style.display = 'none';
+        }
+      } else {
+        stopContinuousMode();
+        forceBtn.style.display = 'none';
+      }
+    }
+
+    function stopContinuousMode() {
+      continuousMode = false;
+      listeningForUser = false;
+      listeningForAvatar = false;
+      
+      if (userSilenceTimer) {
+        clearTimeout(userSilenceTimer);
+        userSilenceTimer = null;
+      }
+      if (avatarSilenceTimer) {
+        clearTimeout(avatarSilenceTimer);
+        avatarSilenceTimer = null;
+      }
+      
+      if (continuousRecorder && continuousRecorder.state === 'recording') {
+        continuousRecorder.stop();
+      }
+      
+      if (continuousStream) {
+        continuousStream.getTracks().forEach(track => track.stop());
+        continuousStream = null;
+      }
+      
+      const btn = document.getElementById('continuousModeBtn');
+      const indicator = document.getElementById('conversationIndicator');
+      
+      btn.textContent = '🔄 Start Continuous Mode';
+      btn.style.background = '#2196f3';
+      indicator.style.display = 'none';
+      
+      document.getElementById('micBtn').disabled = false;
+      document.getElementById('micBtn').textContent = '🎤 Click & Speak';
+      
+      updateVoiceStatus('Continuous mode stopped', '');
+      addToStatusLog('Stopped continuous conversation mode');
+    }
+
+    async function startContinuousListening() {
+      console.log('🔄 Starting continuous listening mode');
+      
+      continuousStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          sampleRate: 44100,
+          channelCount: 1,
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: false
+        }
+      });
+      
+      const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      const source = audioContext.createMediaStreamSource(continuousStream);
+      const analyser = audioContext.createAnalyser();
+      analyser.fftSize = 256;
+      source.connect(analyser);
+      
+      const bufferLength = analyser.frequencyBinCount;
+      const dataArray = new Uint8Array(bufferLength);
+      
+      switchToUserListening();
+      
+      const monitorAudio = () => {
+        if (!continuousMode) {
+          audioContext.close();
+          return;
+        }
+        
+        analyser.getByteFrequencyData(dataArray);
+        
+        let sum = 0;
+        for (let i = 0; i < bufferLength; i++) {
+          sum += dataArray[i];
+        }
+        const volume = sum / bufferLength;
+        
+        if (listeningForUser) {
+          handleUserAudio(volume);
+        } else if (listeningForAvatar) {
+          handleAvatarAudio(volume);
+        }
+        
+        requestAnimationFrame(monitorAudio);
+      };
+      
+      monitorAudio();
+    }
+
+    function switchToUserListening() {
+      listeningForUser = true;
+      listeningForAvatar = false;
+      currentSpeaker = 'user';
+      
+      const indicator = document.getElementById('conversationIndicator');
+      indicator.style.display = 'block';
+      indicator.style.background = '#e8f5e8';
+      indicator.style.color = '#2e7d32';
+      indicator.textContent = '🎤 Your turn to speak...';
+      
+      console.log('🔄 Switched to user listening');
+      addToStatusLog('Listening for user speech');
+    }
+
+    function switchToAvatarListening() {
+      listeningForUser = false;
+      listeningForAvatar = true;
+      currentSpeaker = 'avatar';
+      
+      const indicator = document.getElementById('conversationIndicator');
+      indicator.style.background = '#fff3e0';
+      indicator.style.color = '#e65100';
+      indicator.textContent = '🤖 Avatar responding...';
+      
+      console.log('🔄 Switched to avatar listening');
+      addToStatusLog('Listening for avatar speech');
+      
+      setTimeout(() => {
+        if (continuousMode && listeningForAvatar && (!continuousRecorder || continuousRecorder.state !== 'recording')) {
+          console.log('🔄 Avatar timeout - switching back to user');
+          addToStatusLog('Avatar timeout - switching back to user');
+          switchToUserListening();
+        }
+      }, 10000);
+    }
+
+    function handleUserAudio(volume) {
+      const SPEECH_THRESHOLD = 25;
+      const SILENCE_DURATION = 2000;
+      
+      if (volume > SPEECH_THRESHOLD) {
+        if (!continuousRecorder || continuousRecorder.state !== 'recording') {
+          startUserRecording();
+        }
+        
+        if (userSilenceTimer) {
+          clearTimeout(userSilenceTimer);
+          userSilenceTimer = null;
+        }
+        
+        const indicator = document.getElementById('conversationIndicator');
+        indicator.textContent = '🎤 Speaking detected...';
+        
+      } else {
+        if (continuousRecorder && continuousRecorder.state === 'recording' && !userSilenceTimer) {
+          userSilenceTimer = setTimeout(() => {
+            console.log('🔄 User silence detected - processing speech');
+            stopUserRecording();
+          }, SILENCE_DURATION);
+        }
+      }
+    }
+
+    function handleAvatarAudio(volume) {
+      const SPEECH_THRESHOLD = 30;
+      const SILENCE_DURATION = 2500;
+      
+      if (volume > SPEECH_THRESHOLD) {
+        if (avatarSilenceTimer) {
+          clearTimeout(avatarSilenceTimer);
+          avatarSilenceTimer = null;
+        }
+        
+        const indicator = document.getElementById('conversationIndicator');
+        indicator.textContent = '🤖 Avatar speaking...';
+        
+      } else {
+        if (!avatarSilenceTimer) {
+          avatarSilenceTimer = setTimeout(() => {
+            console.log('🔄 Avatar silence detected');
+            switchToUserListening();
+          }, SILENCE_DURATION);
+        }
+      }
+    }
+
+    function startUserRecording() {
+      console.log('🎤 Starting user recording in continuous mode');
+      
+      const options = { mimeType: 'audio/webm;codecs=opus' };
+      continuousRecorder = new MediaRecorder(continuousStream, options);
+      continuousAudioChunks = [];
+      
+      continuousRecorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          continuousAudioChunks.push(event.data);
+        }
+      };
+      
+      continuousRecorder.start(200);
+      speechStartTime = Date.now();
+    }
+
+    function stopUserRecording() {
+      if (continuousRecorder && continuousRecorder.state === 'recording') {
+        continuousRecorder.stop();
+        
+        continuousRecorder.onstop = async () => {
+          const audioBlob = new Blob(continuousAudioChunks, { 
+            type: continuousRecorder.mimeType || 'audio/webm' 
+          });
+          
+          if (audioBlob.size > 3000) {
+            await processUserAudioContinuous(audioBlob);
+          } else {
+            console.log('🔄 User audio too short, switching back to listening');
+            switchToUserListening();
+          }
+        };
+      }
+    }
+
+    async function processUserAudioContinuous(audioBlob) {
+      try {
+        updateVoiceStatus('Processing user speech with Whisper...', '');
+        
+        const formData = new FormData();
+        formData.append('audio', audioBlob, 'user_continuous.webm');
+        
+        const response = await fetch('/api/whisper-transcribe', {
+          method: 'POST',
+          body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (result.success && result.text && result.text.trim()) {
+          const transcript = result.text.trim();
+          speechEndTime = Date.now();
+          finalTranscript = transcript;
+          
+          console.log('🔄 User transcript:', transcript);
+          
+          await processPersonalizedMessage(transcript, 'voice');
+          
+          switchToAvatarListening();
+          
+        } else {
+          console.log('🔄 User transcription failed, continuing to listen');
+          switchToUserListening();
+        }
+        
+      } catch (error) {
+        console.error('🔄 User audio processing error:', error);
+        switchToUserListening();
+      }
+    }
+
+    function forceSwitchToUser() {
+      if (continuousMode) {
+        console.log('🔄 Force switching to user listening');
+        
+        if (continuousRecorder && continuousRecorder.state === 'recording') {
+          continuousRecorder.stop();
+        }
+        
+        if (avatarSilenceTimer) {
+          clearTimeout(avatarSilenceTimer);
+          avatarSilenceTimer = null;
+        }
+        
+        switchToUserListening();
+        addToStatusLog('Manual force switch to user listening');
+      }
+    }
+    
+    // ========================================
+    // TEXT MESSAGE PROCESSING
+    // ========================================
+    
+    function sendMessage() {
+      const input = document.getElementById('messageInput');
+      const message = input.value.trim();
+      
+      if (!message || !conversationActive) return;
+      
+      processPersonalizedMessage(message, 'text');
+      
+      input.value = '';
+    }
+    
+    async function processPersonalizedMessage(message, conversationType) {
+      try {
+        const startTime = Date.now();
+        speechStartTime = startTime;
+        speechEndTime = Date.now();
+        
+        addToConversation('You', message, 'user-message');
+        addToStatusLog(`Processing ${conversationType} input: "${message}"`);
+        
+        const detectedTopics = analyzeUserTopics(message);
+        
+        logUserSpeech(message, conversationType);
+        
+        const personalizedPrompt = buildPersonalizedPrompt(message, detectedTopics);
+        
+        await sendPersonalizedMessageToAvatar(personalizedPrompt, detectedTopics, startTime);
+        
+      } catch (error) {
+        console.error('Message processing error:', error);
+        updateStatus('controlStatus', `Error: ${error.message}`, 'error');
+      }
+      
+      if (conversationType === 'voice') {
+        stopRecording();
+      }
+    }
+    // ========================================
+    // FROM ORIGINAL: WEBSOCKET AVATAR RESPONSE CAPTURE
+    // ========================================
+
+ 
+    function handleAvatarMessage(data) {
+  const timestamp = new Date().toLocaleTimeString();
+  
+  console.log('📡 WebSocket data:', data);
+  
+  document.getElementById('websocketStatus').innerHTML = 
+    `<span style="color: #28a745;">[${timestamp}] ${data.type}: ${data.message || 'event'}</span>`;
+  
+  // CRITICAL FIX: Accumulate words properly
+  if (data.type === 'avatar_talking_message' && data.message) {
+    accumulatedResponse += data.message + ' ';
+    
+    // Update UI in real-time
+    const conversationArea = document.getElementById('conversationArea');
+    const avatarMessages = conversationArea.querySelectorAll('.avatar-message');
+    
+    if (avatarMessages.length > 0) {
+      const lastMessage = avatarMessages[avatarMessages.length - 1];
+      lastMessage.innerHTML = `<strong>PERACA:</strong> ${accumulatedResponse.trim()}`;
+    }
+    
+    // CRITICAL FIX: Also update the log entry in real-time
+    if (currentAvatarLogIndex !== null && conversationLog.conversations[currentAvatarLogIndex]) {
+      conversationLog.conversations[currentAvatarLogIndex].content = accumulatedResponse.trim();
+    }
+  }
+  
+  // Save when done
+  else if (data.type === 'avatar_stop_talking') {
+    const finalText = accumulatedResponse.trim();
+    console.log('✅ Avatar finished speaking. Final text:', finalText);
+    console.log('✅ Saving to log index:', currentAvatarLogIndex);
+    
+    // CRITICAL FIX: Ensure we save the final complete response
+    if (currentAvatarLogIndex !== null && conversationLog.conversations[currentAvatarLogIndex]) {
+      conversationLog.conversations[currentAvatarLogIndex].content = finalText;
+      conversationLog.conversations[currentAvatarLogIndex].captureMethod = 'WebSocket (word-by-word)';
+      conversationLog.conversations[currentAvatarLogIndex].captureConfidence = 'perfect';
+      conversationLog.conversations[currentAvatarLogIndex].timestamp.end = new Date().toISOString();
+      
+      const duration = ((Date.now() - avatarResponseStartTime) / 1000).toFixed(2);
+      conversationLog.conversations[currentAvatarLogIndex].timestamp.duration = duration + ' seconds';
+      
+      console.log('✅ Successfully saved to JSON log:', conversationLog.conversations[currentAvatarLogIndex]);
+      
+      document.getElementById('logStatus').innerHTML = 
+        `✅ Captured: "${finalText.substring(0, 40)}..." (${duration}s)`;
+      
+      addToStatusLog(`✅ WebSocket captured ${finalText.split(' ').length} words`);
+    } else {
+      console.error('❌ Failed to save: Invalid log index:', currentAvatarLogIndex);
+      console.error('❌ Current log length:', conversationLog.conversations.length);
+    }
+    
+    // Reset for next message
+    accumulatedResponse = '';
+    currentAvatarLogIndex = null;
+    
+    // If continuous mode, switch to user
+    if (continuousMode && listeningForAvatar) {
+      setTimeout(() => {
+        switchToUserListening();
+      }, 500);
+    }
+  }
+  
+  // Handle other message types
+  else if (data.type === 'avatar_start_talking') {
+    console.log('📡 Avatar started speaking');
+    addToStatusLog('🗣️ Avatar started speaking');
+  }
+}
+
+
+    
+    // ========================================
+    // AVATAR COMMUNICATION
+    // ========================================
+    
+   
+    async function sendPersonalizedMessageToAvatar(prompt, detectedTopics, startTime) {
+  if (!sessionInfo || !accessToken) return;
+  
+  try {
+    // CRITICAL FIX: Create log entry FIRST (before API call)
+    const personalizationApplied = {
+      profileElements: detectedTopics.map(t => t.profileConnection),
+      topicsDetected: detectedTopics.map(t => t.topic)
+    };
+    
+    const logIndex = logAvatarResponse(
+      "", // Empty initially - WebSocket will fill this
+      personalizationApplied,
+      Date.now()
+    );
+    
+    // Set up WebSocket capture BEFORE sending request
+    currentAvatarLogIndex = logIndex;
+    avatarResponseStartTime = Date.now();
+    accumulatedResponse = '';
+    
+    console.log('📝 Created log entry at index:', logIndex);
+    console.log('📡 WebSocket ready to capture at index:', currentAvatarLogIndex);
+    
+    // Add placeholder in UI
+    addToConversation('PERACA', `[Waiting for response...]`, 'avatar-message');
+    
+    // Now send the request
+    const response = await fetch('https://api.heygen.com/v1/streaming.task', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        session_id: sessionInfo.session_id,
+        text: prompt,
+        task_type: 'talk'
+      })
+    });
+    
+    if (response.ok) {
+      updateStatus('avatarStatus', `✅ Sent personalized request`, 'success');
+      addToStatusLog(`📡 Waiting for WebSocket response at log index ${logIndex}...`);
+    } else {
+      console.error('❌ HeyGen request failed');
+      updateStatus('avatarStatus', `❌ Request failed`, 'error');
+      
+      // Clear the placeholder if request failed
+      if (conversationLog.conversations[logIndex]) {
+        conversationLog.conversations[logIndex].content = "[Request failed]";
+      }
+    }
+    
+  } catch (error) {
+    console.error('❌ Error sending to avatar:', error);
+    updateStatus('avatarStatus', `❌ Error: ${error.message}`, 'error');
+  }
+}
+
+
+    
+    // ========================================
+    // CONTEXT MANAGEMENT
+    // ========================================
+    
+    function updateContext() {
+      const context = document.getElementById('injectMessage').value.trim();
+      if (!context) return;
+      
+      knowledgeContext = context;
+      updateContextDisplay();
+      updateStatus('controlStatus', 'Context updated', 'success');
+      document.getElementById('injectMessage').value = '';
+      
+      addToStatusLog(`Context updated: "${context}"`);
+    }
+    
+    function clearContext() {
+      knowledgeContext = '';
+      updateContextDisplay();
+      updateStatus('controlStatus', 'Context cleared', 'success');
+      
+      addToStatusLog('Context cleared');
+    }
+    
+    // ========================================
+    // PERSONALIZATION TEST FUNCTIONS
+    // ========================================
+    
+    async function testPersonalization(testType) {
+      if (!conversationActive) {
+        alert('Please start the conversation first!');
+        return;
+      }
+      
+      const testMessages = {
+        interests: `What activities do you think I would enjoy based on my interests?`,
+        goals: `Can you help me with advice related to my career goals?`,
+        achievements: `I'm feeling discouraged. Can you remind me of what I've accomplished?`
+      };
+      
+      const message = testMessages[testType];
+      if (message) {
+        document.getElementById('messageInput').value = message;
+        sendMessage();
+      }
+    }
+    
+    // ========================================
+    // CHROMA KEY SYSTEM
+    // FROM ORIGINAL: Background removal
+    // ========================================
+    
+    function applyChromaKeyOptimized(sourceVideo, targetCanvas) {
+      const ctx = targetCanvas.getContext("2d", {
+        willReadFrequently: true,
+        alpha: true,
+      });
+      
+      if (!ctx || sourceVideo.readyState < 2) return;
+      
+      targetCanvas.width = sourceVideo.videoWidth;
+      targetCanvas.height = sourceVideo.videoHeight;
+      
+      ctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+      ctx.drawImage(sourceVideo, 0, 0, targetCanvas.width, targetCanvas.height);
+      
+      const imageData = ctx.getImageData(0, 0, targetCanvas.width, targetCanvas.height);
+      const data = imageData.data;
+      
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+        
+        const greenDiff = g - Math.max(r, b);
+        const maxChannel = Math.max(r, g, b);
+        
+        const isStrongGreen = (
+          g > 100 && greenDiff > 20 && 
+          g > r * 1.2 && g > b * 1.2 && maxChannel > 80
+        );
+        
+        const isMediumGreen = (
+          g > 60 && greenDiff > 10 && 
+          g > r * 1.1 && g > b * 1.1 && maxChannel > 50
+        );
+        
+        if (isStrongGreen) {
+          data[i + 3] = 0;
+        } else if (isMediumGreen) {
+          const edgeFactor = Math.min(greenDiff / 30, 1);
+          data[i + 3] = Math.round((1 - edgeFactor) * 255);
+        }
+      }
+      
+      ctx.putImageData(imageData, 0, 0);
+    }
+    
+    function setupChromaKeyOptimized(sourceVideo, targetCanvas) {
+      let animationFrameId = null;
+      let lastFrameTime = 0;
+      const frameInterval = 1000 / 30;
+      
+      const render = (currentTime) => {
+        if (currentTime - lastFrameTime >= frameInterval) {
+          applyChromaKeyOptimized(sourceVideo, targetCanvas);
+          lastFrameTime = currentTime;
+        }
+        animationFrameId = requestAnimationFrame(render);
+      };
+      
+      animationFrameId = requestAnimationFrame(render);
+      
+      return () => {
+        if (animationFrameId !== null) {
+          cancelAnimationFrame(animationFrameId);
+        }
+      };
+    }
+    
+    function updateChromaKeyState() {
+      const videoElement = document.getElementById('avatarVideo');
+      const canvasElement = document.getElementById('avatarCanvas');
+      const chromaKeyToggle = document.getElementById('chromaKeyToggle');
+      const backgroundSelector = document.getElementById('backgroundSelector');
+      
+      if (!videoElement || !videoElement.srcObject) return;
+      
+      if (stopChromaKeyProcessing) {
+        stopChromaKeyProcessing();
+        stopChromaKeyProcessing = null;
+      }
+      
+      if (chromaKeyToggle.checked) {
+        canvasElement.style.display = "block";
+        videoElement.style.display = "none";
+        backgroundSelector.style.display = "block";
+        
+        stopChromaKeyProcessing = setupChromaKeyOptimized(videoElement, canvasElement);
+        
+        addToStatusLog('✅ Green screen removed');
+      } else {
+        videoElement.style.display = "block";
+        canvasElement.style.display = "none";
+        backgroundSelector.style.display = "none";
+        addToStatusLog('🎬 Normal video mode');
+      }
+    }
+    
+    // ========================================
+    // AVATAR INITIALIZATION & CONNECTION
+    // FROM ORIGINAL: Complete HeyGen integration
+    // ========================================
+    
+
+    // The deleted part for the PERSONALIZATION RULES:
+    // 5. Acknowledge their ${userProfile.achievements[0]} when they need encouragement
+    // The deleted part for the RESPONSE STYLE:
+    // - Be supportive and encouraging
+    // - Stay professional but warm`;
+    async function initializeAvatar() {
+      try {
+        updateStatus('avatarStatus', 'Getting access token...', '');
+        document.getElementById('initBtn').disabled = true;
+        
+        const tokenResponse = await fetch('/api/get-access-token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        
+        if (!tokenResponse.ok) throw new Error('Failed to get token');
+        
+        const { token } = await tokenResponse.json();
+        accessToken = token;
+        updateStatus('avatarStatus', '✅ Token received', 'success');
+        
+        updateStatus('avatarStatus', 'Creating session with PERSONALIZATION prompt...', '');
+        
+        // Build dynamic profile context
+        let dynamicProfileContext = '';
+        if (dynamicProfileUpdates.length > 0) {
+          const recentUpdates = dynamicProfileUpdates.slice(-10);
+          dynamicProfileContext = '\n\nLEARNED USER PREFERENCES:\n';
+          recentUpdates.forEach(update => {
+            dynamicProfileContext += `- ${update.strength.toUpperCase()}: ${update.item}\n`;
+          });
+        }
+        
+        const personalizedPeracaPrompt = `OPENING INTRO: Hello ${userProfile.name}! I'm PERACA, and I'm excited to talk with you. I know about your background in ${userProfile.field}, your interests in ${userProfile.interests.join(', ')}, and your goal of ${userProfile.goal}. How can I help you today?
+
+PERSONALIZATION PERSONA:
+You are a highly personalized virtual assistant with deep knowledge of the user's profile. Your responses should:
+- Always reference the user by name (${userProfile.name})
+- Naturally weave in relevant profile details from their background
+- Connect conversations to their interests, goals, and achievements
+- Be warm, friendly, and conversational
+- Show that you remember and care about their context
+- Adapt to newly learned preferences in real-time
+
+USER PROFILE YOU MUST USE:
+Name: ${userProfile.name}
+Field: ${userProfile.field}
+Interests: ${userProfile.interests.join(', ')}
+Entertainment: ${userProfile.entertainment.join(', ')}
+Cuisine preferences: ${userProfile.cuisine.join(', ')}
+Music: ${userProfile.music.join(', ')}
+Current goal: ${userProfile.goal}
+Challenge: ${userProfile.challenge}
+Personality: ${userProfile.personality.join(', ')}
+Proudest achievement: ${userProfile.achievements[0]}
+Strengths: ${userProfile.strengths.join(', ')}${dynamicProfileContext}
+
+PERSONALIZATION RULES:
+1. ALWAYS use ${userProfile.name}'s name in responses
+2. Connect advice to their ${userProfile.field} background when relevant
+3. Reference their goal "${userProfile.goal}" when discussing future plans
+4. Mention their interests when making suggestions
+
+6. Use their personality traits to shape advice
+7. Incorporate learned preferences naturally
+8. Keep responses natural - weave in details conversationally, don't list them
+
+RESPONSE STYLE:
+- Be concise (2-4 sentences)
+- Sound like a friend who knows them well
+- Make connections between their message and their profile
+
+- Stay professional`;
+        
+        const sessionResponse = await fetch('https://api.heygen.com/v1/streaming.new', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            quality: 'medium',
+            avatar_name: 'Anna_public_3_20240108',
+            voice: {
+              voice_id: '077ab11b14f04ce0b49b5f6e5cc20979'
+            },
+            knowledge_base: personalizedPeracaPrompt
+          })
+        });
+        
+        if (!sessionResponse.ok) throw new Error('Failed to create session');
+        
+        const sessionData = await sessionResponse.json();
+        sessionInfo = sessionData.data;
+        updateStatus('avatarStatus', '✅ Session created with personalization', 'success');
+        
+        await setupWebRTC();
+        
+      } catch (error) {
+        updateStatus('avatarStatus', `❌ Error: ${error.message}`, 'error');
+        document.getElementById('initBtn').disabled = false;
+      }
+    }
+    
+    // FROM ORIGINAL: WebRTC setup with DataChannel
+    async function setupWebRTC() {
+      try {
+        updateStatus('avatarStatus', 'Setting up WebRTC connection...', '');
+        
+        peerConnection = new RTCPeerConnection({
+          iceServers: sessionInfo.ice_servers2 || sessionInfo.ice_servers || []
+        });
+        
+        peerConnection.ontrack = (event) => {
+          const video = document.getElementById('avatarVideo');
+          if (event.streams && event.streams[0]) {
+            video.srcObject = event.streams[0];
+            updateStatus('avatarStatus', '🎥 Avatar video connected', 'success');
+          }
+        };
+
+        // FROM ORIGINAL: DataChannel for WebSocket responses
+        peerConnection.ondatachannel = (event) => {
+          const dataChannel = event.channel;
+          console.log('📡 Data channel opened:', dataChannel.label);
+          addToStatusLog('📡 WebSocket data channel connected');
+          
+          document.getElementById('websocketStatus').innerHTML = 
+            '<span style="color: #28a745;">✅ WebSocket connected - Ready to capture responses</span>';
+          
+          dataChannel.onopen = () => {
+            console.log('📡 Data channel ready to receive avatar responses');
+            updateStatus('avatarStatus', '📡 Direct response capture enabled', 'success');
+          };
+          
+          dataChannel.onmessage = (event) => {
+            try {
+              let data;
+              if (event.data instanceof ArrayBuffer) {
+                const decoder = new TextDecoder('utf-8');
+                const text = decoder.decode(event.data);
+                data = JSON.parse(text);
+              } else {
+                data = JSON.parse(event.data);
+              }
+              
+              console.log('📡 WebSocket data:', data);
+              handleAvatarMessage(data);
+              
+            } catch (error) {
+              console.error('📡 Error parsing WebSocket data:', error);
+            }
+          };
+          
+          dataChannel.onerror = (error) => {
+            console.error('📡 Data channel error:', error);
+            document.getElementById('websocketStatus').innerHTML = 
+              '<span style="color: #dc3545;">❌ WebSocket error: ' + error + '</span>';
+          };
+          
+          dataChannel.onclose = () => {
+            console.log('📡 Data channel closed');
+            addToStatusLog('📡 WebSocket data channel disconnected');
+            document.getElementById('websocketStatus').innerHTML = 
+              '<span style="color: #ff9800;">⚠️ WebSocket disconnected</span>';
+          };
+        };
+        
+        peerConnection.onconnectionstatechange = () => {
+          console.log('WebRTC state:', peerConnection.connectionState);
+          if (peerConnection.connectionState === 'connected') {
+            updateStatus('avatarStatus', '🎉 Personalization avatar ready!', 'success');
+            document.getElementById('startConversationBtn').disabled = false;
+          }
+        };
+        
+        if (sessionInfo.sdp) {
+          await peerConnection.setRemoteDescription(new RTCSessionDescription(sessionInfo.sdp));
+          const answer = await peerConnection.createAnswer();
+          await peerConnection.setLocalDescription(answer);
+          
+          const startResponse = await fetch('https://api.heygen.com/v1/streaming.start', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${accessToken}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              session_id: sessionInfo.session_id,
+              sdp: { type: 'answer', sdp: answer.sdp }
+            })
+          });
+          
+          if (startResponse.ok) {
+            updateStatus('avatarStatus', '✅ Streaming started with WebSocket', 'success');
+          }
+        }
+        
+      } catch (error) {
+        throw new Error(`WebRTC setup failed: ${error.message}`);
+      }
+    }
+    
+       // FROM ORIGINAL: Enable conversation
+    function enableConversation() {
+      conversationActive = true;
+      
+      initializeConversationLog();
+      startAutoSave();
+      
+      document.getElementById('messageInput').disabled = false;
+      document.getElementById('sendBtn').disabled = false;
+      document.getElementById('injectBtn').disabled = false;
+      document.getElementById('clearBtn').disabled = false;
+      document.getElementById('micBtn').disabled = false;
+      document.getElementById('stopBtn').disabled = false;
+      document.getElementById('startConversationBtn').disabled = true;
+      
+      updateStatus('avatarStatus', '🗣️ Personalization mode activated', 'success');
+      addToConversation('System', '🎯 Personalization System Active', 'system-message');
+      
+      setupVoiceRecognition();
+      
+      setTimeout(() => {
+        sendIntro();
+      }, 1000);
+    }
+    
+    // FROM ORIGINAL: Send personalized intro
+    
+    
+    async function sendIntro() {
+  const introMessage = `Hello ${userProfile.name}! I'm PERACA, and I'm excited to talk with you. I know about your work in ${userProfile.field} and your goal of ${userProfile.goal}. How can I help you today?`;
+  
+  try {
+    // CRITICAL FIX: Create log entry FIRST
+    const logIndex = logAvatarResponse(
+      "", // Empty - WebSocket will fill
+      {
+        profileElements: [`User name: ${userProfile.name}`, `Field: ${userProfile.field}`, `Goal: ${userProfile.goal}`],
+        topicsDetected: ['introduction', 'personalization']
+      },
+      Date.now()
+    );
+    
+    // Set up WebSocket capture
+    currentAvatarLogIndex = logIndex;
+    avatarResponseStartTime = Date.now();
+    accumulatedResponse = '';
+    
+    console.log('📝 Intro: Created log entry at index:', logIndex);
+    
+    // Add placeholder
+    addToConversation('PERACA', '[Waiting for intro...]', 'avatar-message');
+    
+    // Send request
+    const response = await fetch('https://api.heygen.com/v1/streaming.task', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        session_id: sessionInfo.session_id,
+        text: introMessage,
+        task_type: 'repeat'
+      })
+    });
+    
+    if (response.ok) {
+      console.log('✅ Intro request sent - WebSocket will capture response');
+      addToStatusLog('📡 Intro sent - waiting for WebSocket capture');
+    }
+  } catch (error) {
+    console.error('Intro error:', error);
+  }
+}
+
+    
+    // FROM ORIGINAL: Stop avatar with cleanup
+    async function stopAvatar() {
+      try {
+        if (recognition && isRecording) {
+          recognition.stop();
+        }
+        
+        // Stop continuous mode if active
+        if (continuousMode) {
+          stopContinuousMode();
+        }
+        
+        if (peerConnection) peerConnection.close();
+        
+        const video = document.getElementById('avatarVideo');
+        if (video.srcObject) {
+          video.srcObject.getTracks().forEach(track => track.stop());
+          video.srcObject = null;
+        }
+        
+        if (sessionInfo && accessToken) {
+          await fetch('https://api.heygen.com/v1/streaming.stop', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${accessToken}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ session_id: sessionInfo.session_id })
+          });
+        }
+        
+        conversationActive = false;
+        sessionInfo = null;
+        accessToken = null;
+        knowledgeContext = '';
+        isRecording = false;
+        
+        updateContextDisplay();
+        
+        document.getElementById('initBtn').disabled = false;
+        document.getElementById('startConversationBtn').disabled = true;
+        document.getElementById('messageInput').disabled = true;
+        document.getElementById('sendBtn').disabled = true;
+        document.getElementById('injectBtn').disabled = true;
+        document.getElementById('clearBtn').disabled = true;
+        document.getElementById('micBtn').disabled = true;
+        document.getElementById('stopBtn').disabled = true;
+        
+        if (conversationLog.conversations.length > 0) {
+          document.getElementById('logStatus').innerHTML = 
+            `Session ended - ${conversationLog.conversations.length} entries logged (${conversationLog.user.dynamicUpdates.length} dynamic updates). Export before restarting.`;
+        } else {
+          document.getElementById('logStatus').innerHTML = 
+            'Session ended - Ready for new conversation';
+        }
+        
+        if (stopChromaKeyProcessing) {
+          stopChromaKeyProcessing();
+          stopChromaKeyProcessing = null;
+        }
+        
+        const chromaToggle = document.getElementById('chromaKeyToggle');
+        if (chromaToggle) chromaToggle.checked = false;
+        
+        const bgSelector = document.getElementById('backgroundSelector');
+        if (bgSelector) bgSelector.style.display = 'none';
+        
+        document.getElementById('websocketStatus').innerHTML = 
+          '<span style="color: #999;">⏳ Waiting for connection...</span>';
+        
+        updateStatus('avatarStatus', '✅ Personalization avatar stopped', 'success');
+        addToStatusLog('Personalization session ended');
+        
+      } catch (error) {
+        updateStatus('avatarStatus', `Error: ${error.message}`, 'error');
+      }
+    }
+    
+    // FROM ORIGINAL: Enter key support
+    document.getElementById('messageInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') sendMessage();
+    });
+    
+    // FROM ORIGINAL: Window load initialization
+    window.addEventListener('load', () => {
+      updateStatus('controlStatus', 'Personalization system ready...', '');
+      addToConversation('System', '🎯 Personalization System Initialized', 'system-message');
+      
+      document.getElementById('logStatus').innerHTML = 
+        'Personalization logging ready - Start avatar to begin session';
+      
+      // Setup chroma key toggle
+      const chromaKeyToggle = document.getElementById('chromaKeyToggle');
+      const backgroundSelector = document.getElementById('backgroundSelector');
+      const backgroundSelect = document.getElementById('backgroundSelect');
+      const canvasElement = document.getElementById('avatarCanvas');
+      
+      if (chromaKeyToggle) {
+        chromaKeyToggle.addEventListener('change', function() {
+          if (this.checked) {
+            backgroundSelector.style.display = 'block';
+          } else {
+            backgroundSelector.style.display = 'none';
+          }
+          updateChromaKeyState();
+        });
+      }
+      
+      if (backgroundSelect) {
+        backgroundSelect.addEventListener('change', function() {
+          canvasElement.className = '';
+          if (this.value) {
+            canvasElement.classList.add(this.value);
+          }
+          addToStatusLog(`Background changed to: ${this.options[this.selectedIndex].text}`);
+        });
+      }
+      
+      console.log('✅ Personalization avatar system initialized');
+    });
+  </script>
+</body>
+</html>

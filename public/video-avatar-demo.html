@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HeyGen Video Avatar with Emotions</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    
+    .container {
+      background: white;
+      border-radius: 10px;
+      padding: 30px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    h1 {
+      color: #333;
+      text-align: center;
+    }
+    
+    .emotion-selector {
+      margin: 20px 0;
+      padding: 20px;
+      background: #f8f9fa;
+      border-radius: 10px;
+    }
+    
+    .emotion-buttons {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin: 15px 0;
+    }
+    
+    .emotion-btn {
+      padding: 10px 20px;
+      border: 2px solid #ddd;
+      background: white;
+      border-radius: 25px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    
+    .emotion-btn:hover {
+      transform: scale(1.05);
+    }
+    
+    .emotion-btn.active {
+      background: #007bff;
+      color: white;
+      border-color: #007bff;
+    }
+    
+    .message-input {
+      margin: 20px 0;
+    }
+    
+    textarea {
+      width: 100%;
+      padding: 15px;
+      border: 2px solid #ddd;
+      border-radius: 10px;
+      font-size: 16px;
+      resize: vertical;
+    }
+    
+    .generate-btn {
+      width: 100%;
+      padding: 15px;
+      background: #28a745;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 18px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    
+    .generate-btn:hover {
+      background: #218838;
+    }
+    
+    .generate-btn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    
+    .video-container {
+      margin: 20px 0;
+      text-align: center;
+    }
+    
+    video {
+      width: 100%;
+      max-width: 640px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    
+    .status {
+      margin: 20px 0;
+      padding: 15px;
+      border-radius: 10px;
+      text-align: center;
+      font-weight: bold;
+    }
+    
+    .status.processing {
+      background: #fff3cd;
+      color: #856404;
+    }
+    
+    .status.success {
+      background: #d4edda;
+      color: #155724;
+    }
+    
+    .status.error {
+      background: #f8d7da;
+      color: #721c24;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎬 HeyGen Video Avatar with Emotions</h1>
+    
+    <div class="emotion-selector">
+      <h3>Select Current Emotion:</h3>
+      <div class="emotion-buttons">
+        <button class="emotion-btn" onclick="selectEmotion('neutral', this)">😐 Neutral</button>
+        <button class="emotion-btn" onclick="selectEmotion('joy', this)">😊 Joy</button>
+        <button class="emotion-btn" onclick="selectEmotion('sadness', this)">😢 Sadness</button>
+        <button class="emotion-btn" onclick="selectEmotion('anger', this)">😠 Anger</button>
+        <button class="emotion-btn" onclick="selectEmotion('fear', this)">😰 Fear</button>
+        <button class="emotion-btn" onclick="selectEmotion('surprise', this)">😲 Surprise</button>
+      </div>
+    </div>
+    
+    <div class="message-input">
+      <h3>Your Message:</h3>
+      <textarea id="userMessage" rows="4" placeholder="Type your message here...">How can you help me today?</textarea>
+    </div>
+    
+    <button class="generate-btn" onclick="generateVideo()">Generate Avatar Response</button>
+    
+    <div class="status" id="status" style="display: none;"></div>
+    
+    <div class="video-container" id="videoContainer" style="display: none;">
+      <h3>Avatar Response:</h3>
+      <video id="avatarVideo" controls></video>
+    </div>
+  </div>
+
+  <script>
+    let currentEmotion = 'neutral';
+    let videoCheckInterval = null;
+    
+    function selectEmotion(emotion, button) {
+      currentEmotion = emotion;
+      
+      // Update UI
+      document.querySelectorAll('.emotion-btn').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      button.classList.add('active');
+    }
+    
+    function showStatus(message, type) {
+      const status = document.getElementById('status');
+      status.textContent = message;
+      status.className = 'status ' + type;
+      status.style.display = 'block';
+    }
+    
+    async function generateVideo() {
+      const userMessage = document.getElementById('userMessage').value.trim();
+      if (!userMessage) {
+        alert('Please enter a message');
+        return;
+      }
+      
+      // Disable button
+      document.querySelector('.generate-btn').disabled = true;
+      showStatus('Creating your personalized avatar response...', 'processing');
+      
+      try {
+        // Get API key
+        const keyResponse = await fetch('/api/get-api-key');
+        const { apiKey } = await keyResponse.json();
+        
+        // Create emotion-aware response
+        const avatarResponse = generateEmotionResponse(userMessage, currentEmotion);
+        
+        // Generate video
+        const response = await fetch('https://api.heygen.com/v1/video.generate', {
+          method: 'POST',
+          headers: {
+            'x-api-key': apiKey,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            video_inputs: [{
+              character: {
+                type: "avatar",
+                avatar_id: "Marianne_CasualLook_public",
+                avatar_style: "normal"
+              },
+              voice: {
+                type: "text",
+                input_text: avatarResponse,
+                voice_id: getVoiceForEmotion(currentEmotion)
+              }
+            }],
+            test: true,
+            caption: false
+          })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+          showStatus('Video is being generated... This may take 1-2 minutes.', 'processing');
+          
+          // Start checking video status
+          checkVideoStatus(data.data.video_id);
+        } else {
+          throw new Error(data.message || 'Failed to generate video');
+        }
+        
+      } catch (error) {
+        showStatus('Error: ' + error.message, 'error');
+        document.querySelector('.generate-btn').disabled = false;
+      }
+    }
+    
+    function generateEmotionResponse(userMessage, emotion) {
+      let prefix = '';
+      
+      // Add emotion-aware prefix
+      switch (emotion) {
+        case 'joy':
+          prefix = "I can sense your positive energy! That's wonderful. ";
+          break;
+        case 'sadness':
+          prefix = "I notice you might be feeling down. I'm here for you. ";
+          break;
+        case 'anger':
+          prefix = "I understand you might be frustrated. Let's work through this together. ";
+          break;
+        case 'fear':
+          prefix = "I can sense some anxiety. Remember, you're safe here. ";
+          break;
+        case 'surprise':
+          prefix = "Oh! Something unexpected happened! ";
+          break;
+        default:
+          prefix = "Thank you for reaching out. ";
+      }
+      
+      // Add response to user's message
+      const response = prefix + `Regarding your question "${userMessage}", I'm here to help you with your personal growth journey. Let's explore this together.`;
+      
+      return response;
+    }
+    
+    function getVoiceForEmotion(emotion) {
+      // Adjust voice based on emotion
+      const voices = {
+        joy: "en-US-AriaNeural", // More upbeat
+        sadness: "en-US-JennyNeural", // Softer
+        anger: "en-US-GuyNeural", // Calmer male voice
+        fear: "en-US-JennyNeural", // Soothing
+        surprise: "en-US-AriaNeural", // Energetic
+        neutral: "en-US-JennyNeural" // Default
+      };
+      
+      return voices[emotion] || voices.neutral;
+    }
+    
+    async function checkVideoStatus(videoId) {
+      try {
+        const keyResponse = await fetch('/api/get-api-key');
+        const { apiKey } = await keyResponse.json();
+        
+        const response = await fetch(`https://api.heygen.com/v1/video_status.get?video_id=${videoId}`, {
+          headers: {
+            'x-api-key': apiKey
+          }
+        });
+        
+        const data = await response.json();
+        
+        if (data.data.status === 'completed') {
+          // Video is ready!
+          clearInterval(videoCheckInterval);
+          showStatus('Video ready!', 'success');
+          displayVideo(data.data.video_url);
+          document.querySelector('.generate-btn').disabled = false;
+        } else if (data.data.status === 'failed') {
+          clearInterval(videoCheckInterval);
+          showStatus('Video generation failed', 'error');
+          document.querySelector('.generate-btn').disabled = false;
+        } else {
+          // Still processing, check again in 5 seconds
+          setTimeout(() => checkVideoStatus(videoId), 5000);
+        }
+        
+      } catch (error) {
+        clearInterval(videoCheckInterval);
+        showStatus('Error checking video status', 'error');
+        document.querySelector('.generate-btn').disabled = false;
+      }
+    }
+    
+    function displayVideo(videoUrl) {
+      const videoContainer = document.getElementById('videoContainer');
+      const video = document.getElementById('avatarVideo');
+      
+      video.src = videoUrl;
+      videoContainer.style.display = 'block';
+      
+      // Auto-play
+      video.play();
+    }
+    
+    // Select neutral by default
+    window.addEventListener('load', () => {
+      document.querySelector('.emotion-btn').click();
+    });
+  </script>
+</body>
+</html>

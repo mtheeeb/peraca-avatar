@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PERACA Avatar - Enhanced Emotion AI</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="/socket.io/socket.io.js"></script>
+  <!-- Face-api.js -->
+  <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <h1>🤖 PERACA Avatar - Enhanced Emotion AI Assistant</h1>
+
+    <!-- Enhanced User Profile Section -->
+    <div id="profileSection" class="profile-section">
+      <h2>Complete Your Profile</h2>
+      <form id="profileForm">
+        <!-- Basic Information -->
+        <div class="form-section">
+          <h3>Basic Information</h3>
+          <div class="form-group">
+            <label>Preferred Name:</label>
+            <input type="text" id="nickname" required>
+          </div>
+          <div class="form-group">
+            <label>Age Range:</label>
+            <select id="ageRange">
+              <option value="">Select age range</option>
+              <option value="18-24">18-24</option>
+              <option value="25-34">25-34</option>
+              <option value="35-44">35-44</option>
+              <option value="45-54">45-54</option>
+              <option value="55+">55+</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Occupation:</label>
+            <input type="text" id="occupation" placeholder="e.g., Teacher, Engineer, Student">
+          </div>
+        </div>
+
+        <!-- Goals and Aspirations -->
+        <div class="form-section">
+          <h3>Goals & Aspirations</h3>
+          <div class="form-group">
+            <label>Primary Goal:</label>
+            <select id="goal" required>
+              <option value="">Select your primary goal</option>
+              <option value="career advancement">Career Advancement</option>
+              <option value="personal growth">Personal Growth</option>
+              <option value="health and fitness">Health & Fitness</option>
+              <option value="education">Education & Learning</option>
+              <option value="relationships">Better Relationships</option>
+              <option value="financial stability">Financial Stability</option>
+              <option value="creative pursuits">Creative Pursuits</option>
+              <option value="work-life balance">Work-Life Balance</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Specific Objectives (optional):</label>
+            <textarea id="objectives" rows="3" placeholder="What specific things do you want to achieve?"></textarea>
+          </div>
+        </div>
+
+        <!-- Challenges -->
+        <div class="form-section">
+          <h3>Current Challenges</h3>
+          <div class="form-group">
+            <label>Primary Challenge:</label>
+            <select id="challenge" required>
+              <option value="">Select your main challenge</option>
+              <option value="work-life balance">Work-Life Balance</option>
+              <option value="stress management">Stress Management</option>
+              <option value="confidence">Building Confidence</option>
+              <option value="time management">Time Management</option>
+              <option value="communication">Communication Skills</option>
+              <option value="motivation">Staying Motivated</option>
+              <option value="decision making">Decision Making</option>
+              <option value="relationships">Relationship Issues</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Stress Level (1-10):</label>
+            <input type="range" id="stressLevel" min="1" max="10" value="5">
+            <span id="stressValue">5</span>
+          </div>
+        </div>
+
+        <!-- Personality and Preferences -->
+        <div class="form-section">
+          <h3>Personality & Preferences</h3>
+          <div class="form-group">
+            <label>Personality Traits (select all that apply):</label>
+            <div class="checkbox-group">
+              <label><input type="checkbox" name="personality" value="optimistic"> Optimistic</label>
+              <label><input type="checkbox" name="personality" value="analytical"> Analytical</label>
+              <label><input type="checkbox" name="personality" value="creative"> Creative</label>
+              <label><input type="checkbox" name="personality" value="empathetic"> Empathetic</label>
+              <label><input type="checkbox" name="personality" value="ambitious"> Ambitious</label>
+              <label><input type="checkbox" name="personality" value="introverted"> Introverted</label>
+              <label><input type="checkbox" name="personality" value="extroverted"> Extroverted</label>
+              <label><input type="checkbox" name="personality" value="adventurous"> Adventurous</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Interests (select all that apply):</label>
+            <div class="checkbox-group">
+              <label><input type="checkbox" name="interests" value="music"> Music</label>
+              <label><input type="checkbox" name="interests" value="art"> Art</label>
+              <label><input type="checkbox" name="interests" value="sports"> Sports</label>
+              <label><input type="checkbox" name="interests" value="technology"> Technology</label>
+              <label><input type="checkbox" name="interests" value="nature"> Nature</label>
+              <label><input type="checkbox" name="interests" value="reading"> Reading</label>
+              <label><input type="checkbox" name="interests" value="travel"> Travel</label>
+              <label><input type="checkbox" name="interests" value="cooking"> Cooking</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Preferred Communication Style:</label>
+            <select id="communicationStyle">
+              <option value="direct">Direct and Concise</option>
+              <option value="detailed">Detailed and Thorough</option>
+              <option value="supportive">Warm and Supportive</option>
+              <option value="motivational">Motivational and Inspiring</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Emotional Wellbeing -->
+        <div class="form-section">
+          <h3>Emotional Wellbeing</h3>
+          <div class="form-group">
+            <label>How often do you experience these emotions?</label>
+            <div class="emotion-frequency">
+              <div class="freq-item">
+                <label>Joy/Happiness:</label>
+                <select name="emotionFreq" data-emotion="joy">
+                  <option value="rarely">Rarely</option>
+                  <option value="sometimes">Sometimes</option>
+                  <option value="often" selected>Often</option>
+                  <option value="very-often">Very Often</option>
+                </select>
+              </div>
+              <div class="freq-item">
+                <label>Sadness:</label>
+                <select name="emotionFreq" data-emotion="sadness">
+                  <option value="rarely" selected>Rarely</option>
+                  <option value="sometimes">Sometimes</option>
+                  <option value="often">Often</option>
+                  <option value="very-often">Very Often</option>
+                </select>
+              </div>
+              <div class="freq-item">
+                <label>Anxiety/Fear:</label>
+                <select name="emotionFreq" data-emotion="fear">
+                  <option value="rarely">Rarely</option>
+                  <option value="sometimes" selected>Sometimes</option>
+                  <option value="often">Often</option>
+                  <option value="very-often">Very Often</option>
+                </select>
+              </div>
+              <div class="freq-item">
+                <label>Anger/Frustration:</label>
+                <select name="emotionFreq" data-emotion="anger">
+                  <option value="rarely">Rarely</option>
+                  <option value="sometimes" selected>Sometimes</option>
+                  <option value="often">Often</option>
+                  <option value="very-often">Very Often</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>What helps you feel better? (optional):</label>
+            <textarea id="copingStrategies" rows="2" placeholder="e.g., talking to friends, exercise, music..."></textarea>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary">Complete Profile & Start</button>
+      </form>
+    </div>
+
+    <!-- Main Interface (Hidden until profile is saved) -->
+    <div id="mainInterface" class="main-interface" style="display: none;">
+      
+      <!-- Top Bar with Avatar Selection and Session Info -->
+      <div class="top-bar">
+        <div class="avatar-selection">
+          <button class="avatar-btn active" data-avatar="Marianne_public_2_20240108">
+            👩‍💼 Marianne
+          </button>
+          <button class="avatar-btn" data-avatar="public_seminar_speaker_female_001">
+            👩‍🎨 June
+          </button>
+          <button class="avatar-btn" data-avatar="josh_lite3_20230714">
+            👨‍💼 Josh
+          </button>
+        </div>
+        <div class="session-info">
+          <span id="sessionDuration">Session: 0 min</span>
+          <button class="insight-btn" onclick="showInsights()">📊 Insights</button>
+        </div>
+      </div>
+
+      <!-- Main Content Grid -->
+      <div class="content-grid">
+        <!-- Avatar Display -->
+        <div class="avatar-container">
+          <h3>Interactive Avatar</h3>
+          <div id="avatarFrame" class="avatar-frame">
+            <div class="loading-indicator">Initializing avatar...</div>
+          </div>
+          <div class="avatar-controls">
+            <button id="toggleAudioBtn" class="control-btn">🔇 Mute</button>
+            <button id="reconnectBtn" class="control-btn" style="display: none;">🔄 Reconnect</button>
+          </div>
+        </div>
+
+        <!-- Real-time Emotion Display -->
+        <div class="emotion-panel">
+          <h3>Real-time Emotion Detection</h3>
+          <!-- Webcam Display -->
+          <div class="webcam-container">
+            <video id="webcamVideo" width="320" height="240" autoplay muted></video>
+            <canvas id="webcamCanvas" width="320" height="240"></canvas>
+          </div>
+          <!-- Overall Emotion Display -->
+          <div id="overallEmotion" class="overall-emotion neutral">
+            <strong>Overall Emotion:</strong> Neutral (50%)
+          </div>
+          <div class="emotion-grid">
+            <div class="emotion-item" data-emotion="joy">
+              <span class="emotion-icon">😊</span>
+              <span class="emotion-name">Joy</span>
+              <div class="emotion-bar">
+                <div class="emotion-fill" style="width: 0%"></div>
+              </div>
+              <span class="emotion-value">0%</span>
+            </div>
+            <div class="emotion-item" data-emotion="sadness">
+              <span class="emotion-icon">😢</span>
+              <span class="emotion-name">Sadness</span>
+              <div class="emotion-bar">
+                <div class="emotion-fill" style="width: 0%"></div>
+              </div>
+              <span class="emotion-value">0%</span>
+            </div>
+            <div class="emotion-item" data-emotion="anger">
+              <span class="emotion-icon">😠</span>
+              <span class="emotion-name">Anger</span>
+              <div class="emotion-bar">
+                <div class="emotion-fill" style="width: 0%"></div>
+              </div>
+              <span class="emotion-value">0%</span>
+            </div>
+            <div class="emotion-item" data-emotion="fear">
+              <span class="emotion-icon">😰</span>
+              <span class="emotion-name">Fear</span>
+              <div class="emotion-bar">
+                <div class="emotion-fill" style="width: 0%"></div>
+              </div>
+              <span class="emotion-value">0%</span>
+            </div>
+            <div class="emotion-item" data-emotion="surprise">
+              <span class="emotion-icon">😲</span>
+              <span class="emotion-name">Surprise</span>
+              <div class="emotion-bar">
+                <div class="emotion-fill" style="width: 0%"></div>
+              </div>
+              <span class="emotion-value">0%</span>
+            </div>
+            <div class="emotion-item" data-emotion="neutral">
+              <span class="emotion-icon">😐</span>
+              <span class="emotion-name">Neutral</span>
+              <div class="emotion-bar">
+                <div class="emotion-fill" style="width: 0%"></div>
+              </div>
+              <span class="emotion-value">0%</span>
+            </div>
+          </div>
+          <div class="emotion-summary">
+            <p>Dominant: <span id="dominantEmotion">None</span></p>
+            <p>Pattern: <span id="emotionPattern">Analyzing...</span></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chat and Activity Section -->
+      <div class="bottom-section">
+        <!-- Enhanced Chat Interface -->
+        <div class="chat-interface">
+          <div id="chatMessages" class="chat-messages">
+            <div class="message avatar-message">
+              <strong>Avatar:</strong> Hello! I'm initializing our session. I'll be able to detect and respond to your emotions in real-time.
+            </div>
+          </div>
+          <div class="chat-input-group">
+            <input type="text" id="chatInput" placeholder="Type your message..." disabled>
+            <button id="sendBtn" onclick="sendMessage()" disabled>Send</button>
+          </div>
+        </div>
+
+        <!-- Activity Log -->
+        <div class="activity-log">
+          <h3>Activity Log</h3>
+          <div id="logContent" class="log-content">
+            <div class="log-entry system">System initialized</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Insights Modal -->
+    <div id="insightsModal" class="modal" style="display: none;">
+      <div class="modal-content">
+        <span class="close" onclick="closeInsights()">&times;</span>
+        <h2>Session Insights</h2>
+        <div id="insightsContent">
+          <!-- Insights will be populated here -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

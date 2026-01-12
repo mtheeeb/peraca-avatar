@@ -1,0 +1,2123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PERACA Avatar - Control (GPT-4o)</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    
+    .container {
+      background: white;
+      border-radius: 10px;
+      padding: 30px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    h1 {
+      color: #333;
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    
+    .main-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .top-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .bottom-row {
+      width: 100%;
+    }
+
+    .right-column {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    @media (max-width: 1200px) {
+      .top-row {
+        grid-template-columns: 1fr;
+      }
+    }
+    
+    .avatar-section, .control-section, .emotion-section {
+      background: #f8f9fa;
+      padding: 20px;
+      border-radius: 10px;
+    }
+    
+    .avatar-section h2, .control-section h2, .emotion-section h2 {
+      margin-top: 0;
+      color: #555;
+    }
+    
+    #avatarVideo {
+      width: 100%;
+      height: 400px;
+      background: #000;
+      border-radius: 8px;
+      object-fit: contain;
+      margin-bottom: 15px;
+    }
+    
+    #userVideo {
+      width: 100%;
+      height: 200px;
+      background: #000;
+      border-radius: 8px;
+      object-fit: cover;
+      margin-bottom: 15px;
+      position: relative;
+    }
+    
+    #faceCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 200px;
+      pointer-events: none;
+      border-radius: 8px;
+    }
+
+    #avatarCanvas {
+      width: 100%;
+      height: 400px;
+      border-radius: 8px;
+      object-fit: contain;
+      display: none;
+      background: 
+        linear-gradient(45deg, #f0f0f0 25%, transparent 25%),
+        linear-gradient(-45deg, #f0f0f0 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #f0f0f0 75%),
+        linear-gradient(-45deg, transparent 75%, #f0f0f0 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    }
+
+    #avatarCanvas.bg-office-photo {
+      background-image: url('https://www.uts.edu.au/globalassets/sites/default/files/2021-09/building-2_uts-central_studentspaces.jpg');
+      background-size: cover;
+      background-position: center;
+    }
+
+    #avatarCanvas.bg-office {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    #avatarCanvas.bg-friendly {
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    }
+
+    #avatarCanvas.bg-tech {
+      background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    }
+
+    #avatarCanvas.bg-neutral {
+      background: linear-gradient(135deg, #e0e0e0 0%, #ffffff 100%);
+    }
+
+    #avatarCanvas.bg-nature {
+      background: linear-gradient(135deg, #56ab2f 0%, #a8e063 100%);
+    }
+    
+    .conversation-area {
+      background: white;
+      border-radius: 8px;
+      padding: 15px;
+      margin: 15px 0;
+      height: 150px;
+      overflow-y: auto;
+      border: 1px solid #ddd;
+    }
+    
+    .message {
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 8px;
+    }
+    
+    .user-message {
+      background: #e3f2fd;
+      text-align: right;
+    }
+    
+    .avatar-message {
+      background: #f1f8e9;
+    }
+    
+    .system-message {
+      background: #fff3e0;
+      font-style: italic;
+      font-size: 0.9em;
+    }
+    
+    .chat-input-area {
+      display: flex;
+      gap: 10px;
+      margin-top: 15px;
+    }
+    
+    #messageInput {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 16px;
+    }
+    
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    
+    button:hover {
+      background: #0056b3;
+    }
+    
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    
+    button.success {
+      background: #28a745;
+    }
+    
+    button.danger {
+      background: #dc3545;
+    }
+    
+    .status {
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 5px;
+      background: #e9ecef;
+      font-size: 12px;
+      font-family: monospace;
+      max-height: 100px;
+      overflow-y: auto;
+    }
+    
+    .status.success {
+      background: #d4edda;
+      color: #155724;
+    }
+    
+    .status.error {
+      background: #f8d7da;
+      color: #721c24;
+    }
+    
+    .voice-section {
+      margin: 20px 0;
+      padding: 15px;
+      background: #e8f5e8;
+      border-radius: 8px;
+    }
+    
+    .voice-section h3 {
+      margin: 0 0 10px 0;
+      color: #2e7d32;
+    }
+    
+    .mic-btn {
+      width: 100%;
+      padding: 15px;
+      font-size: 16px;
+      background: #4caf50;
+      transition: all 0.3s;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+    
+    .mic-btn:hover {
+      background: #45a049;
+    }
+    
+    .mic-btn.recording {
+      background: #f44336;
+      animation: pulse 1s infinite;
+    }
+    
+    .voice-status {
+      background: white;
+      padding: 10px;
+      border-radius: 5px;
+      margin: 10px 0;
+      font-size: 12px;
+      font-family: monospace;
+    }
+    
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.7; }
+      100% { opacity: 1; }
+    }
+
+    .control-badge {
+      background: linear-gradient(45deg, #10a37f, #1a7f64);
+      color: white;
+      padding: 5px 10px;
+      border-radius: 15px;
+      font-size: 12px;
+      font-weight: bold;
+      display: inline-block;
+      margin: 5px 0;
+    }
+
+    .gpt-badge {
+      background: linear-gradient(45deg, #10a37f, #1a7f64);
+      color: white;
+      padding: 8px 15px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: bold;
+      display: inline-block;
+      margin: 10px 0;
+      box-shadow: 0 2px 5px rgba(16, 163, 127, 0.3);
+    }
+
+    .gpt-info {
+      background: #d1f2eb;
+      border: 1px solid #10a37f;
+      border-radius: 8px;
+      padding: 15px;
+      margin: 15px 0;
+    }
+
+    .gpt-info h3 {
+      margin: 0 0 10px 0;
+      color: #1a7f64;
+    }
+
+    .gpt-status {
+      background: white;
+      padding: 10px;
+      border-radius: 5px;
+      margin: 10px 0;
+      font-size: 12px;
+      font-family: monospace;
+      border-left: 4px solid #10a37f;
+    }
+
+    .detection-status {
+      background: #e8f4fd;
+      border: 1px solid #bee5eb;
+      border-radius: 5px;
+      padding: 8px;
+      margin: 5px 0;
+      font-size: 11px;
+      text-align: center;
+    }
+
+    .loading-indicator {
+      background: #e3f2fd;
+      border: 1px solid #90caf9;
+      border-radius: 5px;
+      padding: 10px;
+      margin: 10px 0;
+      text-align: center;
+      color: #1976d2;
+    }
+
+    .conversation-logging {
+      background: #fff9c4;
+      border: 1px solid #fbc02d;
+      border-radius: 8px;
+      padding: 15px;
+      margin: 20px 0;
+    }
+    
+    .conversation-logging h3 {
+      margin: 0 0 10px 0;
+      color: #f57f17;
+    }
+    
+    .log-status {
+      background: white;
+      padding: 10px;
+      border-radius: 5px;
+      margin: 10px 0;
+      font-size: 12px;
+      border-left: 4px solid #fbc02d;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🤖 PERACA Avatar - Control (GPT-4o Powered)</h1>
+    <div class="gpt-badge">🧠 Powered by GPT-4o</div>
+    <div class="control-badge">⚙️ Control: Generic Out-of-the-Box Responses</div>
+    
+    <div class="main-layout">
+      <!-- TOP ROW: Avatar + User Camera -->
+      <div class="top-row">
+        
+        <!-- Avatar Display (LEFT) -->
+        <div class="avatar-section">
+          <h2>🤖 Control Avatar (GPT-4o)</h2>
+          
+          <div style="position: relative; width: 100%; height: 500px;">
+            <video id="avatarVideo" autoplay playsinline style="display: block; width: 100%; height: 100%;"></video>
+            <canvas id="avatarCanvas" style="display: none; width: 100%; height: 100%;"></canvas>
+          </div>
+
+          <!-- Chroma Key Controls -->
+          <div style="margin-top: 10px; padding: 10px; background: #f5f5f5; border-radius: 5px;">
+            <label style="display: flex; align-items: center; margin-bottom: 10px;">
+              <input type="checkbox" id="chromaKeyToggle" style="margin-right: 8px;" />
+              <span style="font-weight: bold;">🎨 Remove Green Screen</span>
+            </label>
+            
+            <div id="backgroundSelector" style="display: none; margin-top: 10px;">
+              <label style="font-weight: bold; display: block; margin-bottom: 5px;">Choose Background:</label>
+              <select id="backgroundSelect" style="padding: 8px; border-radius: 5px; width: 100%; border: 1px solid #ddd;">
+                <option value="">Transparent (Checkered)</option>
+                <option value="bg-office">Professional Office (Purple)</option>
+                <option value="bg-friendly">Friendly Warm (Pink)</option>
+                <option value="bg-tech">Modern Tech (Blue)</option>
+                <option value="bg-neutral">Neutral Professional (Gray)</option>
+                <option value="bg-nature">Nature/Outdoor (Green)</option>
+                <option value="bg-office-photo">Modern Office Photo</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- WebSocket Status -->
+          <div class="task-mode-selector" style="background: #e8f4fd; margin-top: 10px;">
+            <h3>📡 WebSocket Response Capture</h3>
+            <div id="websocketStatus" style="padding: 10px; background: white; border-radius: 5px; font-size: 11px; font-family: monospace;">
+              <span style="color: #999;">⏳ Waiting for connection...</span>
+            </div>
+            <div style="margin-top: 10px; font-size: 11px; color: #666;">
+              Captures avatar responses word-by-word via WebSocket for 100% accuracy
+            </div>
+          </div>
+
+          <!-- Control Buttons -->
+          <div style="display: flex; gap: 10px; margin-top: 15px;">
+            <button id="initBtn" onclick="initializeAvatar()">Initialize Avatar</button>
+            <button id="startConversationBtn" onclick="enableConversation()" disabled class="success">Start Conversation</button>
+            <button id="stopBtn" onclick="stopAvatar()" disabled class="danger">Stop</button>
+          </div>
+
+          <div class="status" id="avatarStatus" style="margin-top: 10px;">Ready to initialize control avatar with GPT-4o...</div>
+        </div>
+
+        <!-- User Camera (RIGHT) -->
+        <div class="avatar-section">
+          <h2>👤 User Camera (Optional)</h2>
+          <div style="position: relative;">
+            <video id="userVideo" autoplay playsinline muted style="width: 100%; height: 500px; border-radius: 8px; background: #000;"></video>
+            <canvas id="faceCanvas" style="position: absolute; top: 0; left: 0; width: 100%; height: 500px; pointer-events: none;"></canvas>
+          </div>
+
+          <!-- Voice Input Section -->
+          <div class="control-section">
+            <h4>🎤 Voice Input</h4>
+            <button id="micBtn" class="mic-btn" onclick="toggleMicrophone()" disabled>🎤 Click & Speak</button>
+            <div class="voice-status" id="voiceStatus">Whisper AI ready when avatar is connected</div>
+            
+            <button onclick="forceResetVoiceRecognition()" style="width: 100%; margin-top: 3px; background: #ff9800;">
+              🔄 Reset Voice (If Stuck)
+            </button>
+
+            <!-- Continuous Mode -->
+            <div style="margin-top: 10px; padding: 10px; background: #e8f4fd; border-radius: 4px;">
+              <h4 style="margin: 0 0 10px 0; color: #1976d2;">🔄 Conversation Mode</h4>
+              <button id="continuousModeBtn" onclick="toggleContinuousMode()" style="width: 100%; margin-bottom: 10px; background: #2196f3;">
+                🔄 Start Continuous Mode
+              </button>
+              <div id="conversationIndicator" style="display: none; text-align: center; padding: 10px; border-radius: 5px; font-weight: bold;">
+                🎤 Your turn to speak...
+              </div>
+              <button id="forceSwitchBtn" onclick="forceSwitchToUser()" style="display: none; width: 100%; margin-top: 5px; background: #ff9800; font-size: 12px;">
+                ⚡ Force My Turn (if stuck)
+              </button>
+            </div>
+          </div>
+
+          <button id="cameraBtn" onclick="toggleCamera()" style="width: 100%; margin-top: 10px;">📹 Start Camera</button>
+        </div>
+
+      </div>
+
+      <!-- BOTTOM ROW: Conversation Log (Full Width) -->
+      <div class="bottom-row">
+        <div class="avatar-section">
+          <h2>💬 Conversation Log (GPT-4o Responses)</h2>
+          <div class="conversation-area" id="conversationArea" style="height: 400px;">
+            <div class="system-message">Control Avatar Active - GPT-4o generating generic responses</div>
+          </div>
+          
+          <!-- Chat Input -->
+          <div class="chat-input-area" style="margin-top: 10px;">
+            <input type="text" id="messageInput" placeholder="Type message or use voice input..." disabled>
+            <button id="sendBtn" onclick="sendMessage()" disabled>Send</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: GPT Info + Logging Controls -->
+      <div class="right-column">
+        
+        <!-- GPT-4o Info Section -->
+        <div class="gpt-info">
+        <h3>🧠 GPT-4o Integration Status</h3>
+        
+        <!-- Model Selector -->
+        <div style="margin-bottom: 15px; padding: 10px; background: white; border-radius: 5px;">
+            <label style="font-weight: bold; display: block; margin-bottom: 5px;">Select GPT Model:</label>
+            <select id="modelSelector" onchange="changeGPTModel()" style="padding: 8px; border-radius: 5px; width: 100%; border: 1px solid #10a37f;">
+            <option value="gpt-4o">GPT-4o (Latest & Most Capable)</option>
+            <option value="gpt-4o-mini">GPT-4o-mini (Faster & Cheaper)</option>
+            <option value="gpt-4-turbo">GPT-4-turbo (Previous Version)</option>
+            <option value="gpt-4">GPT-4 (Original)</option>
+            <option value="gpt-3.5-turbo">GPT-3.5-turbo (Fast & Cheap)</option>
+            </select>
+        </div>
+        
+        <div class="gpt-status" id="gptStatus">
+            Initializing GPT-4o connection...
+        </div>
+        <div style="margin-top: 10px; font-size: 11px; color: #1a7f64;">
+            <strong>Model Requested:</strong> <span id="gptModel" style="font-weight: bold; color: #10a37f;">gpt-4o</span><br>
+            <strong>Temperature:</strong> <span id="gptTemp">0.7</span><br>
+            <strong>Max Tokens:</strong> <span id="gptMaxTokens">150</span><br>
+            <strong>Total Requests:</strong> <span id="gptRequestCount">0</span><br>
+            <strong>Total Tokens Used:</strong> <span id="gptTokenCount">0</span>
+        </div>
+     </div>
+
+        <!-- Conversation Logging Controls -->
+        <div class="control-section" style="margin-top: 20px; background: #fff9c4;">
+          <h2>📝 Conversation Logging</h2>
+          <button onclick="exportConversationLog()" style="width: 100%; margin-bottom: 10px; background: #4caf50;">
+            💾 Export Conversation Log (JSON)
+          </button>
+          <button onclick="clearConversationLog()" style="width: 100%; background: #f44336;">
+            🗑️ Clear Current Log
+          </button>
+          <div class="log-status" id="logStatus" style="margin-top: 10px;">
+            Logging ready - Start conversation to begin recording
+          </div>
+        </div>
+
+        <div class="status" id="controlStatus" style="margin-top: 20px;">Control avatar system with GPT-4o loading...</div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Load Transformers.js from CDN (minimal) -->
+  <script type="module">
+    import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.6.0';
+    
+    env.allowRemoteModels = true;
+    env.allowLocalModels = false;
+    
+    window.transformersPipeline = pipeline;
+    window.transformersLoaded = true;
+  </script>
+  <!-- Main JavaScript Section -->
+  <script>
+    // ========================================
+    // CONTROL AVATAR (GPT-4o) - CORE VARIABLES
+    // ========================================
+    let accessToken = null;
+    let sessionInfo = null;
+    let peerConnection = null;
+    let conversationActive = false;
+    
+    let recognition = null;
+    let isRecording = false;
+    let speechStartTime = null;
+    let speechEndTime = null;
+    let finalTranscript = '';
+    let speechTimer = null;
+    
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let recordingStream = null;
+    
+    let userStream = null;
+    let cameraActive = false;
+    
+    let currentTranscript = '';
+    
+    let stopChromaKeyProcessing = null;
+
+    // Continuous conversation mode variables
+    let continuousMode = false;
+    let listeningForUser = false;
+    let listeningForAvatar = false;
+    let continuousRecorder = null;
+    let continuousStream = null;
+    let continuousAudioChunks = [];
+    let userSilenceTimer = null;
+    let avatarSilenceTimer = null;
+    let currentSpeaker = null;
+
+    // WebSocket response capture variables
+    let capturedResponse = '';
+    let currentTaskId = null;
+    let responseStartTime = null;
+    let isCapturing = false;
+    let avatarResponseStartTime = null;
+    let currentAvatarLogIndex = null;
+    let accumulatedResponse = '';
+
+    // GPT-4o specific variables
+    let gptModel = 'gpt-4o';
+    let gptTemperature = 0.7;
+    let gptMaxTokens = 150;
+    let gptRequestCount = 0;
+    let gptTotalTokens = 0;
+    let conversationHistory = []; // Store conversation for context
+    
+    // ========================================
+    // GPT-4o INTEGRATION FUNCTIONS
+    // ========================================
+    
+    async function initializeGPT() {
+      try {
+        document.getElementById('gptStatus').innerHTML = 
+          '<span style="color: #10a37f;">✅ GPT-4o ready via OpenAI API</span>';
+        
+        console.log('✅ GPT-4o initialized with model:', gptModel);
+        updateStatus('controlStatus', 'GPT-4o ready for responses', 'success');
+        
+        return true;
+      } catch (error) {
+        console.error('GPT initialization error:', error);
+        document.getElementById('gptStatus').innerHTML = 
+          '<span style="color: #dc3545;">❌ GPT-4o initialization failed</span>';
+        return false;
+      }
+    }
+    
+async function generateGPTResponse(userMessage) {
+  try {
+    console.log('🧠 Generating GPT-4o response for:', userMessage);
+    
+    document.getElementById('gptStatus').innerHTML = 
+      '<span style="color: #ff9800;">⏳ GPT-4o generating response...</span>';
+    
+    // Add user message to conversation history
+    conversationHistory.push({
+      role: 'user',
+      content: userMessage
+    });
+    
+    // Keep only last 10 messages for context (5 exchanges)
+    if (conversationHistory.length > 10) {
+      conversationHistory = conversationHistory.slice(-10);
+    }
+    
+    // Prepare messages array with system prompt
+    const messages = [
+      {
+        role: 'system',
+        content: 'You are a helpful virtual assistant. You provide clear, accurate, and professional responses to user questions. Keep your responses concise (2-3 sentences) and informative. You are polite and professional but do not adapt your tone or style based on user emotions.'
+      },
+      ...conversationHistory
+    ];
+    
+    console.log('📤 Sending to OpenAI API with model:', gptModel);
+    console.log('📤 Full request:', {
+      model: gptModel,
+      temperature: gptTemperature,
+      max_tokens: gptMaxTokens,
+      message_count: messages.length
+    });
+    
+    // Call GPT-4o via our server endpoint
+    const response = await fetch('/api/gpt-chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        messages: messages,
+        model: gptModel,
+        temperature: gptTemperature,
+        max_tokens: gptMaxTokens
+      })
+    });
+    
+    if (!response.ok) {
+      throw new Error(`GPT API error: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    
+    if (!data.success) {
+      throw new Error(data.error || 'GPT response failed');
+    }
+    
+    const gptResponse = data.response;
+    const actualModel = data.model; // ⭐ This shows the ACTUAL model used by OpenAI
+    
+    console.log('✅ Response received from model:', actualModel);
+    console.log('✅ Response text:', gptResponse);
+    console.log('📊 Token usage:', data.usage);
+    
+    // Add assistant response to conversation history
+    conversationHistory.push({
+      role: 'assistant',
+      content: gptResponse
+    });
+    
+    // Update statistics
+    gptRequestCount++;
+    gptTotalTokens += data.usage.total_tokens || 0;
+    
+    document.getElementById('gptRequestCount').textContent = gptRequestCount;
+    document.getElementById('gptTokenCount').textContent = gptTotalTokens;
+    
+    // ⭐ UPDATE: Show the ACTUAL model that was used
+    document.getElementById('gptModel').textContent = actualModel;
+    document.getElementById('gptModel').style.fontWeight = 'bold';
+    document.getElementById('gptModel').style.color = '#10a37f';
+    
+    document.getElementById('gptStatus').innerHTML = 
+      `<span style="color: #10a37f;">✅ Response from <strong>${actualModel}</strong> (${data.usage.total_tokens} tokens: ${data.usage.prompt_tokens} prompt + ${data.usage.completion_tokens} completion)</span>`;
+    
+    console.log('✅ GPT response:', gptResponse);
+    
+    return gptResponse;
+    
+  } catch (error) {
+    console.error('❌ GPT-4o error:', error);
+    
+    document.getElementById('gptStatus').innerHTML = 
+      '<span style="color: #dc3545;">❌ GPT-4o error: ' + error.message + '</span>';
+    
+    // Fallback response
+    return "I apologize, but I'm having trouble generating a response right now. Please try again.";
+  }
+}
+
+
+
+// ========================================
+// GPT MODEL SELECTOR
+// ========================================
+
+function changeGPTModel() {
+  const selector = document.getElementById('modelSelector');
+  const newModel = selector.value;
+  
+  gptModel = newModel;
+  document.getElementById('gptModel').textContent = newModel;
+  
+  console.log('🔄 Changed GPT model to:', newModel);
+  
+  document.getElementById('gptStatus').innerHTML = 
+    `<span style="color: #10a37f;">✅ Switched to <strong>${newModel}</strong></span>`;
+  
+  updateStatus('controlStatus', `Model changed to ${newModel}`, 'success');
+  
+  // Update conversation log
+  conversationLog.gptSettings.model = newModel;
+}
+    
+    function updateGPTSettings(model, temperature, maxTokens) {
+      gptModel = model || gptModel;
+      gptTemperature = temperature !== undefined ? temperature : gptTemperature;
+      gptMaxTokens = maxTokens || gptMaxTokens;
+      
+      document.getElementById('gptModel').textContent = gptModel;
+      document.getElementById('gptTemp').textContent = gptTemperature;
+      document.getElementById('gptMaxTokens').textContent = gptMaxTokens;
+      
+      console.log('🔧 GPT settings updated:', { gptModel, gptTemperature, gptMaxTokens });
+    }
+    
+    // ========================================
+    // CONVERSATION LOGGING
+    // ========================================
+    let conversationLog = {
+      sessionId: null,
+      startTime: null,
+      avatar: {
+        name: 'PERACA',
+        model: 'anna_public_3_20240108',
+        mode: 'control',
+        llm: 'gpt-4o',
+        description: 'Generic out-of-the-box responses powered by GPT-4o without empathy or personalization'
+      },
+      user: {
+        name: 'User'
+      },
+      gptSettings: {
+        model: 'gpt-4o',
+        temperature: 0.7,
+        maxTokens: 150
+      },
+      conversations: []
+    };
+    
+    function initializeConversationLog() {
+      conversationLog.sessionId = 'control_gpt4o_session_' + Date.now();
+      conversationLog.startTime = new Date().toISOString();
+      conversationLog.conversations = [];
+      conversationLog.gptSettings = {
+        model: gptModel,
+        temperature: gptTemperature,
+        maxTokens: gptMaxTokens
+      };
+      
+      document.getElementById('logStatus').innerHTML = 
+        `Logging active - Session: ${conversationLog.sessionId}`;
+      
+      console.log('Control (GPT-4o) logging started:', conversationLog.sessionId);
+    }
+    
+    function logUserSpeech(transcript, startTime, endTime, conversationType = 'voice') {
+      const entry = {
+        type: 'user',
+        speaker: conversationLog.user.name,
+        content: transcript,
+        conversationType: conversationType,
+        timestamp: {
+          start: new Date(startTime).toISOString(),
+          end: new Date(endTime).toISOString(),
+          duration: ((endTime - startTime) / 1000).toFixed(2) + ' seconds'
+        },
+        note: 'Control version (GPT-4o) - no emotion detection or personalization applied'
+      };
+      
+      conversationLog.conversations.push(entry);
+      
+      document.getElementById('logStatus').innerHTML = 
+        `Logged user ${conversationType}: "${transcript.substring(0, 30)}..."`;
+      
+      console.log('Logged user speech:', entry);
+    }
+    
+    function logAvatarResponse(message, startTime, gptUsage = null) {
+      const entry = {
+        type: 'avatar',
+        speaker: conversationLog.avatar.name,
+        content: message,
+        timestamp: {
+          start: new Date(startTime).toISOString(),
+          end: null,
+          duration: null
+        },
+        responseType: 'generic',
+        llm: {
+          model: gptModel,
+          provider: 'OpenAI GPT-4o',
+          usage: gptUsage
+        },
+        note: 'Control version - generic GPT-4o response without empathy or personalization',
+        captureMethod: 'WebSocket DataChannel',
+        captureConfidence: 'perfect'
+      };
+      
+      conversationLog.conversations.push(entry);
+      
+      document.getElementById('logStatus').innerHTML = 
+        `Logged avatar GPT-4o response`;
+      
+      console.log('Logged avatar response:', entry);
+      return conversationLog.conversations.length - 1;
+    }
+    
+    // ========================================
+    // UTILITY FUNCTIONS
+    // ========================================
+    
+    function updateStatus(elementId, message, type = '') {
+      const element = document.getElementById(elementId);
+      const timestamp = new Date().toLocaleTimeString();
+      element.innerHTML += `[${timestamp}] ${message}<br>`;
+      element.className = 'status ' + type;
+      element.scrollTop = element.scrollHeight;
+    }
+    
+    function addToConversation(sender, message, type = '') {
+      const area = document.getElementById('conversationArea');
+      const messageDiv = document.createElement('div');
+      messageDiv.className = `message ${type}`;
+      messageDiv.innerHTML = `<strong>${sender}:</strong> ${message}`;
+      area.appendChild(messageDiv);
+      area.scrollTop = area.scrollHeight;
+    }
+    
+    function exportConversationLog() {
+      const dataStr = JSON.stringify(conversationLog, null, 2);
+      const dataUri = 'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
+      
+      const exportFileDefaultName = `control_gpt4o_conversation_${conversationLog.sessionId}.json`;
+      
+      const linkElement = document.createElement('a');
+      linkElement.setAttribute('href', dataUri);
+      linkElement.setAttribute('download', exportFileDefaultName);
+      linkElement.click();
+      
+      document.getElementById('logStatus').innerHTML = 
+        `Exported ${conversationLog.conversations.length} conversation entries (GPT-4o powered)`;
+    }
+    
+    function clearConversationLog() {
+      conversationLog.conversations = [];
+      conversationLog.sessionId = 'control_gpt4o_session_' + Date.now();
+      conversationLog.startTime = new Date().toISOString();
+      conversationHistory = []; // Also clear GPT conversation history
+      
+      document.getElementById('logStatus').innerHTML = 
+        `Log cleared - New session: ${conversationLog.sessionId}`;
+    }
+    
+    function startAutoSave() {
+      setInterval(() => {
+        try {
+          localStorage.setItem('conversationLog_' + conversationLog.sessionId, JSON.stringify(conversationLog));
+          console.log('Conversation auto-saved to localStorage');
+        } catch (e) {
+          console.error('Failed to save to localStorage:', e);
+        }
+      }, 300000);
+    }
+    // ========================================
+    // WEBSOCKET AVATAR RESPONSE CAPTURE
+    // ========================================
+
+    function handleAvatarMessage(data) {
+      const timestamp = new Date().toLocaleTimeString();
+      
+      console.log('📡 WebSocket data:', data);
+      
+      document.getElementById('websocketStatus').innerHTML = 
+        `<span style="color: #28a745;">[${timestamp}] ${data.type}: ${data.message || 'event'}</span>`;
+      
+      // Accumulate words properly
+      if (data.type === 'avatar_talking_message' && data.message) {
+        accumulatedResponse += data.message + ' ';
+        
+        // Update UI in real-time
+        const conversationArea = document.getElementById('conversationArea');
+        const avatarMessages = conversationArea.querySelectorAll('.avatar-message');
+        
+        if (avatarMessages.length > 0) {
+          const lastMessage = avatarMessages[avatarMessages.length - 1];
+          lastMessage.innerHTML = `<strong>PERACA (GPT-4o):</strong> ${accumulatedResponse.trim()}`;
+        }
+        
+        // Update the log entry in real-time
+        if (currentAvatarLogIndex !== null && conversationLog.conversations[currentAvatarLogIndex]) {
+          conversationLog.conversations[currentAvatarLogIndex].content = accumulatedResponse.trim();
+        }
+      }
+      
+      // Save when done
+      else if (data.type === 'avatar_stop_talking') {
+        const finalText = accumulatedResponse.trim();
+        console.log('✅ Avatar finished speaking. Final text:', finalText);
+        console.log('✅ Saving to log index:', currentAvatarLogIndex);
+        
+        // Ensure we save the final complete response
+        if (currentAvatarLogIndex !== null && conversationLog.conversations[currentAvatarLogIndex]) {
+          conversationLog.conversations[currentAvatarLogIndex].content = finalText;
+          conversationLog.conversations[currentAvatarLogIndex].captureMethod = 'WebSocket (word-by-word)';
+          conversationLog.conversations[currentAvatarLogIndex].captureConfidence = 'perfect';
+          conversationLog.conversations[currentAvatarLogIndex].timestamp.end = new Date().toISOString();
+          
+          const duration = ((Date.now() - avatarResponseStartTime) / 1000).toFixed(2);
+          conversationLog.conversations[currentAvatarLogIndex].timestamp.duration = duration + ' seconds';
+          
+          console.log('✅ Successfully saved to JSON log:', conversationLog.conversations[currentAvatarLogIndex]);
+          
+          document.getElementById('logStatus').innerHTML = 
+            `✅ Captured GPT-4o response: "${finalText.substring(0, 40)}..." (${duration}s)`;
+        } else {
+          console.error('❌ Failed to save: Invalid log index:', currentAvatarLogIndex);
+        }
+        
+        // Reset for next message
+        accumulatedResponse = '';
+        currentAvatarLogIndex = null;
+        
+        // If continuous mode, switch to user
+        if (continuousMode && listeningForAvatar) {
+          setTimeout(() => {
+            switchToUserListening();
+          }, 500);
+        }
+      }
+      
+      // Handle other message types
+      else if (data.type === 'avatar_start_talking') {
+        console.log('📡 Avatar started speaking GPT-4o response');
+      }
+    }
+
+    // ========================================
+    // WHISPER VOICE RECOGNITION SYSTEM
+    // ========================================
+    
+    function setupVoiceRecognition() {
+      console.log('Setting up Whisper-based voice recognition...');
+      
+      recognition = {
+        start: function() {
+          console.log('Whisper recognition start requested');
+          return true;
+        },
+        stop: function() {
+          console.log('Whisper recognition stop requested');
+          return true;
+        },
+        abort: function() {
+          console.log('Whisper recognition abort requested');
+          return true;
+        }
+      };
+      
+      updateVoiceStatus('Whisper-based voice recognition ready!', 'success');
+    }
+    
+    function toggleMicrophone() {
+      if (isRecording) {
+        stopWhisperRecording();
+      } else {
+        startWhisperRecording();
+      }
+    }
+    
+    async function startWhisperRecording() {
+      try {
+        updateVoiceStatus('Requesting microphone access...', '');
+        
+        recordingStream = await navigator.mediaDevices.getUserMedia({ 
+          audio: {
+            sampleRate: 44100,
+            channelCount: 1,
+            echoCancellation: true,
+            noiseSuppression: true
+          }
+        });
+        
+        const options = {
+          mimeType: 'audio/webm;codecs=opus'
+        };
+        
+        if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+          options.mimeType = 'audio/webm';
+          if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+            delete options.mimeType;
+          }
+        }
+        
+        mediaRecorder = new MediaRecorder(recordingStream, options);
+        audioChunks = [];
+        
+        mediaRecorder.ondataavailable = (event) => {
+          if (event.data.size > 0) {
+            audioChunks.push(event.data);
+          }
+        };
+        
+        mediaRecorder.onstop = async () => {
+          console.log('Whisper recording stopped, processing...');
+          
+          const audioBlob = new Blob(audioChunks, { 
+            type: mediaRecorder.mimeType || 'audio/webm' 
+          });
+          
+          if (audioBlob.size === 0) {
+            updateVoiceStatus('No audio captured. Try again.', 'error');
+            stopRecording();
+            return;
+          }
+          
+          updateVoiceStatus('Processing with Whisper AI...', '');
+          await sendAudioToWhisper(audioBlob);
+        };
+        
+        mediaRecorder.start(250);
+        isRecording = true;
+        speechStartTime = Date.now();
+        
+        document.getElementById('micBtn').classList.add('recording');
+        document.getElementById('micBtn').textContent = '🛑 Stop Recording';
+        
+        updateVoiceStatus('Recording with Whisper... (speak clearly)', 'success');
+        
+      } catch (error) {
+        updateVoiceStatus(`Microphone error: ${error.message}`, 'error');
+        console.error('Recording error:', error);
+      }
+    }
+    
+    function stopWhisperRecording() {
+      if (mediaRecorder && isRecording) {
+        mediaRecorder.stop();
+        
+        if (recordingStream) {
+          recordingStream.getTracks().forEach(track => track.stop());
+        }
+      }
+    }
+    
+    async function sendAudioToWhisper(audioBlob) {
+      try {
+        updateVoiceStatus('Sending to Whisper API...', '');
+        
+        const formData = new FormData();
+        formData.append('audio', audioBlob, 'recording.webm');
+        
+        const response = await fetch('/api/whisper-transcribe', {
+          method: 'POST',
+          body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (result.success && result.text && result.text.trim()) {
+          const transcript = result.text.trim();
+          speechEndTime = Date.now();
+          currentTranscript = transcript;
+          
+          updateVoiceStatus(`Whisper transcribed: "${transcript}"`, 'success');
+          
+          // Process the transcribed message with GPT-4o
+          await processVoiceMessage(transcript);
+          
+        } else {
+          updateVoiceStatus('Whisper could not understand the audio. Try again.', 'error');
+          stopRecording();
+        }
+        
+      } catch (error) {
+        updateVoiceStatus(`Whisper API error: ${error.message}`, 'error');
+        console.error('Whisper error:', error);
+        stopRecording();
+      }
+    }
+    
+    function forceResetVoiceRecognition() {
+      if (mediaRecorder && isRecording) {
+        try {
+          mediaRecorder.stop();
+        } catch (e) {
+          console.log('MediaRecorder stop error:', e);
+        }
+      }
+      
+      if (recordingStream) {
+        recordingStream.getTracks().forEach(track => track.stop());
+      }
+      
+      isRecording = false;
+      audioChunks = [];
+      mediaRecorder = null;
+      recordingStream = null;
+      
+      const micBtn = document.getElementById('micBtn');
+      micBtn.classList.remove('recording');
+      micBtn.textContent = '🎤 Click & Speak';
+      updateVoiceStatus('Whisper voice system reset - ready to use', '');
+      
+      setupVoiceRecognition();
+    }
+    
+    function stopRecording() {
+      isRecording = false;
+      speechEndTime = Date.now();
+      const micBtn = document.getElementById('micBtn');
+      micBtn.classList.remove('recording');
+      micBtn.textContent = '🎤 Click & Speak';
+      updateVoiceStatus('Ready for next message', '');
+    }
+    
+    function updateVoiceStatus(message, type = '') {
+      const element = document.getElementById('voiceStatus');
+      element.textContent = message;
+      element.className = 'voice-status ' + type;
+    }
+    // ========================================
+    // CONTINUOUS CONVERSATION MODE
+    // ========================================
+
+    async function toggleContinuousMode() {
+      const btn = document.getElementById('continuousModeBtn');
+      const indicator = document.getElementById('conversationIndicator');
+      const forceBtn = document.getElementById('forceSwitchBtn');
+      
+      if (!continuousMode) {
+        try {
+          continuousMode = true;
+          btn.textContent = '🛑 Stop Continuous Mode';
+          btn.style.background = '#f44336';
+          forceBtn.style.display = 'block';
+          
+          document.getElementById('micBtn').disabled = true;
+          document.getElementById('micBtn').textContent = '🎤 (Continuous Mode Active)';
+          
+          await startContinuousListening();
+          
+          updateVoiceStatus('Continuous conversation mode active', 'success');
+          
+        } catch (error) {
+          console.error('Error starting continuous mode:', error);
+          updateVoiceStatus('Failed to start continuous mode: ' + error.message, 'error');
+          continuousMode = false;
+          btn.textContent = '🔄 Start Continuous Mode';
+          btn.style.background = '#2196f3';
+          forceBtn.style.display = 'none';
+        }
+      } else {
+        stopContinuousMode();
+        forceBtn.style.display = 'none';
+      }
+    }
+
+    function stopContinuousMode() {
+      continuousMode = false;
+      listeningForUser = false;
+      listeningForAvatar = false;
+      
+      if (userSilenceTimer) {
+        clearTimeout(userSilenceTimer);
+        userSilenceTimer = null;
+      }
+      if (avatarSilenceTimer) {
+        clearTimeout(avatarSilenceTimer);
+        avatarSilenceTimer = null;
+      }
+      
+      if (continuousRecorder && continuousRecorder.state === 'recording') {
+        continuousRecorder.stop();
+      }
+      
+      if (continuousStream) {
+        continuousStream.getTracks().forEach(track => track.stop());
+        continuousStream = null;
+      }
+      
+      const btn = document.getElementById('continuousModeBtn');
+      const indicator = document.getElementById('conversationIndicator');
+      
+      btn.textContent = '🔄 Start Continuous Mode';
+      btn.style.background = '#2196f3';
+      indicator.style.display = 'none';
+      
+      document.getElementById('micBtn').disabled = false;
+      document.getElementById('micBtn').textContent = '🎤 Click & Speak';
+      
+      updateVoiceStatus('Continuous mode stopped', '');
+    }
+
+    async function startContinuousListening() {
+      console.log('🔄 Starting continuous listening mode');
+      
+      continuousStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          sampleRate: 44100,
+          channelCount: 1,
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: false
+        }
+      });
+      
+      const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      const source = audioContext.createMediaStreamSource(continuousStream);
+      const analyser = audioContext.createAnalyser();
+      analyser.fftSize = 256;
+      source.connect(analyser);
+      
+      const bufferLength = analyser.frequencyBinCount;
+      const dataArray = new Uint8Array(bufferLength);
+      
+      switchToUserListening();
+      
+      const monitorAudio = () => {
+        if (!continuousMode) {
+          audioContext.close();
+          return;
+        }
+        
+        analyser.getByteFrequencyData(dataArray);
+        
+        let sum = 0;
+        for (let i = 0; i < bufferLength; i++) {
+          sum += dataArray[i];
+        }
+        const volume = sum / bufferLength;
+        
+        if (listeningForUser) {
+          handleUserAudio(volume);
+        } else if (listeningForAvatar) {
+          handleAvatarAudio(volume);
+        }
+        
+        requestAnimationFrame(monitorAudio);
+      };
+      
+      monitorAudio();
+    }
+
+    function switchToUserListening() {
+      listeningForUser = true;
+      listeningForAvatar = false;
+      currentSpeaker = 'user';
+      
+      const indicator = document.getElementById('conversationIndicator');
+      indicator.style.display = 'block';
+      indicator.style.background = '#e8f5e8';
+      indicator.style.color = '#2e7d32';
+      indicator.textContent = '🎤 Your turn to speak...';
+      
+      console.log('🔄 Switched to user listening');
+    }
+
+    function switchToAvatarListening() {
+      listeningForUser = false;
+      listeningForAvatar = true;
+      currentSpeaker = 'avatar';
+      
+      const indicator = document.getElementById('conversationIndicator');
+      indicator.style.background = '#fff3e0';
+      indicator.style.color = '#e65100';
+      indicator.textContent = '🤖 Avatar responding...';
+      
+      console.log('🔄 Switched to avatar listening');
+      
+      setTimeout(() => {
+        if (continuousMode && listeningForAvatar && (!continuousRecorder || continuousRecorder.state !== 'recording')) {
+          console.log('🔄 Avatar timeout - switching back to user');
+          switchToUserListening();
+        }
+      }, 10000);
+    }
+
+    function handleUserAudio(volume) {
+      const SPEECH_THRESHOLD = 25;
+      const SILENCE_DURATION = 2000;
+      
+      if (volume > SPEECH_THRESHOLD) {
+        if (!continuousRecorder || continuousRecorder.state !== 'recording') {
+          startUserRecording();
+        }
+        
+        if (userSilenceTimer) {
+          clearTimeout(userSilenceTimer);
+          userSilenceTimer = null;
+        }
+        
+        const indicator = document.getElementById('conversationIndicator');
+        indicator.textContent = '🎤 Speaking detected...';
+        
+      } else {
+        if (continuousRecorder && continuousRecorder.state === 'recording' && !userSilenceTimer) {
+          userSilenceTimer = setTimeout(() => {
+            console.log('🔄 User silence detected - processing speech');
+            stopUserRecording();
+          }, SILENCE_DURATION);
+        }
+      }
+    }
+
+    function handleAvatarAudio(volume) {
+      const SPEECH_THRESHOLD = 30;
+      const SILENCE_DURATION = 2500;
+      
+      if (volume > SPEECH_THRESHOLD) {
+        if (avatarSilenceTimer) {
+          clearTimeout(avatarSilenceTimer);
+          avatarSilenceTimer = null;
+        }
+        
+        const indicator = document.getElementById('conversationIndicator');
+        indicator.textContent = '🤖 Avatar speaking...';
+        
+      } else {
+        if (!avatarSilenceTimer) {
+          avatarSilenceTimer = setTimeout(() => {
+            console.log('🔄 Avatar silence detected');
+            switchToUserListening();
+          }, SILENCE_DURATION);
+        }
+      }
+    }
+
+    function startUserRecording() {
+      console.log('🎤 Starting user recording in continuous mode');
+      
+      const options = { mimeType: 'audio/webm;codecs=opus' };
+      continuousRecorder = new MediaRecorder(continuousStream, options);
+      continuousAudioChunks = [];
+      
+      continuousRecorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          continuousAudioChunks.push(event.data);
+        }
+      };
+      
+      continuousRecorder.start(200);
+      speechStartTime = Date.now();
+    }
+
+    function stopUserRecording() {
+      if (continuousRecorder && continuousRecorder.state === 'recording') {
+        continuousRecorder.stop();
+        
+        continuousRecorder.onstop = async () => {
+          const audioBlob = new Blob(continuousAudioChunks, { 
+            type: continuousRecorder.mimeType || 'audio/webm' 
+          });
+          
+          if (audioBlob.size > 3000) {
+            await processUserAudioContinuous(audioBlob);
+          } else {
+            console.log('🔄 User audio too short, switching back to listening');
+            switchToUserListening();
+          }
+        };
+      }
+    }
+
+    async function processUserAudioContinuous(audioBlob) {
+      try {
+        updateVoiceStatus('Processing user speech with Whisper...', '');
+        
+        const formData = new FormData();
+        formData.append('audio', audioBlob, 'user_continuous.webm');
+        
+        const response = await fetch('/api/whisper-transcribe', {
+          method: 'POST',
+          body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (result.success && result.text && result.text.trim()) {
+          const transcript = result.text.trim();
+          speechEndTime = Date.now();
+          currentTranscript = transcript;
+          
+          console.log('🔄 User transcript:', transcript);
+          
+          await processVoiceMessage(transcript);
+          
+          switchToAvatarListening();
+          
+        } else {
+          console.log('🔄 User transcription failed, continuing to listen');
+          switchToUserListening();
+        }
+        
+      } catch (error) {
+        console.error('🔄 User audio processing error:', error);
+        switchToUserListening();
+      }
+    }
+
+    function forceSwitchToUser() {
+      if (continuousMode) {
+        console.log('🔄 Force switching to user listening');
+        
+        if (continuousRecorder && continuousRecorder.state === 'recording') {
+          continuousRecorder.stop();
+        }
+        
+        if (avatarSilenceTimer) {
+          clearTimeout(avatarSilenceTimer);
+          avatarSilenceTimer = null;
+        }
+        
+        switchToUserListening();
+      }
+    }
+
+    // ========================================
+    // CAMERA (OPTIONAL)
+    // ========================================
+    
+    async function toggleCamera() {
+      const cameraBtn = document.getElementById('cameraBtn');
+      const userVideo = document.getElementById('userVideo');
+      
+      if (cameraActive) {
+        if (userStream) {
+          userStream.getTracks().forEach(track => track.stop());
+          userVideo.srcObject = null;
+        }
+        cameraActive = false;
+        cameraBtn.textContent = '📹 Start Camera';
+        
+        const canvas = document.getElementById('faceCanvas');
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+      } else {
+        try {
+          cameraBtn.textContent = '📹 Loading...';
+          
+          userStream = await navigator.mediaDevices.getUserMedia({ 
+            video: { 
+              width: { ideal: 640 },
+              height: { ideal: 480 },
+              facingMode: 'user'
+            } 
+          });
+          
+          userVideo.srcObject = userStream;
+          cameraActive = true;
+          cameraBtn.textContent = '📹 Stop Camera';
+          
+          await new Promise((resolve) => {
+            userVideo.onloadedmetadata = resolve;
+          });
+          
+          const canvas = document.getElementById('faceCanvas');
+          canvas.width = userVideo.videoWidth || userVideo.offsetWidth;
+          canvas.height = userVideo.videoHeight || userVideo.offsetHeight;
+          
+          console.log('Camera started (optional - not used for emotion detection in control version)');
+          
+        } catch (error) {
+          updateStatus('controlStatus', `Camera error: ${error.message}`, 'error');
+          cameraBtn.textContent = '📹 Start Camera';
+          cameraActive = false;
+        }
+      }
+    }
+    // ========================================
+    // MESSAGE PROCESSING WITH GPT-4o
+    // ========================================
+    
+    async function processVoiceMessage(transcript) {
+      try {
+        const startTime = speechStartTime;
+        const endTime = speechEndTime;
+        
+        // Log user speech
+        logUserSpeech(transcript, startTime, endTime, 'voice');
+        
+        addToConversation('You', transcript, 'user-message');
+        
+        // Generate GPT-4o response and send to avatar
+        await sendGPT4oMessage(transcript);
+        
+        stopRecording();
+        
+      } catch (error) {
+        console.error('Voice message processing error:', error);
+        stopRecording();
+      }
+    }
+    
+    function sendMessage() {
+      const input = document.getElementById('messageInput');
+      const message = input.value.trim();
+      
+      if (!message || !conversationActive) return;
+      
+      processTextMessage(message);
+      
+      input.value = '';
+    }
+    
+    async function processTextMessage(message) {
+      try {
+        const startTime = Date.now();
+        speechStartTime = startTime;
+        speechEndTime = Date.now();
+        
+        currentTranscript = message;
+        
+        // Log user speech
+        logUserSpeech(message, startTime, speechEndTime, 'text');
+        
+        addToConversation('You', message, 'user-message');
+        
+        // Generate GPT-4o response and send to avatar
+        await sendGPT4oMessage(message);
+        
+      } catch (error) {
+        console.error('Text message processing error:', error);
+      }
+    }
+
+    // ========================================
+    // GPT-4o AVATAR COMMUNICATION
+    // ========================================
+    
+    async function sendGPT4oMessage(userMessage) {
+    if (!sessionInfo || !accessToken) return;
+    
+    try {
+        console.log('🧠 Generating GPT-4o response for:', userMessage);
+        
+        // Step 1: Generate response with GPT-4o
+        const gptResponse = await generateGPTResponse(userMessage);
+        
+        console.log('✅ GPT-4o generated:', gptResponse);
+        
+        // Step 2: Create log entry FIRST (before sending to HeyGen)
+        const logIndex = logAvatarResponse(
+        "", // Empty initially - WebSocket will fill this
+        Date.now(),
+        {
+            prompt_tokens: 0,
+            completion_tokens: 0,
+            total_tokens: 0
+        }
+        );
+        
+        // Set up WebSocket capture BEFORE sending request
+        currentAvatarLogIndex = logIndex;
+        avatarResponseStartTime = Date.now();
+        accumulatedResponse = '';
+        
+        console.log('📝 Created log entry at index:', logIndex);
+        console.log('📡 WebSocket ready to capture at index:', currentAvatarLogIndex);
+        
+        // Add placeholder in UI
+        addToConversation('PERACA (GPT-4o)', `[Speaking GPT-4o response...]`, 'avatar-message');
+        
+        // Step 3: Send GPT-4o response to HeyGen avatar to speak
+        // CRITICAL: Use 'repeat' instead of 'talk' to prevent HeyGen from modifying the response
+        const response = await fetch('https://api.heygen.com/v1/streaming.task', {
+        method: 'POST',
+        headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            session_id: sessionInfo.session_id,
+            text: gptResponse, // GPT-4o's exact response
+            task_type: 'repeat'  // ⭐ CRITICAL: This makes HeyGen just speak it without modification
+        })
+        });
+        
+        if (response.ok) {
+        updateStatus('avatarStatus', `✅ GPT-4o response sent to avatar (repeat mode)`, 'success');
+        console.log('📡 HeyGen will repeat GPT-4o response verbatim');
+        } else {
+        console.error('❌ HeyGen request failed');
+        updateStatus('avatarStatus', `❌ Request failed`, 'error');
+        
+        // Clear the placeholder if request failed
+        if (conversationLog.conversations[logIndex]) {
+            conversationLog.conversations[logIndex].content = "[Request failed]";
+        }
+        }
+        
+    } catch (error) {
+        console.error('❌ Error in GPT-4o communication:', error);
+        updateStatus('avatarStatus', `❌ Error: ${error.message}`, 'error');
+    }
+    }
+
+    // ========================================
+    // CHROMA KEY SYSTEM
+    // ========================================
+    
+    function applyChromaKeyOptimized(sourceVideo, targetCanvas) {
+      const ctx = targetCanvas.getContext("2d", {
+        willReadFrequently: true,
+        alpha: true,
+      });
+      
+      if (!ctx || sourceVideo.readyState < 2) return;
+      
+      targetCanvas.width = sourceVideo.videoWidth;
+      targetCanvas.height = sourceVideo.videoHeight;
+      
+      ctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+      ctx.drawImage(sourceVideo, 0, 0, targetCanvas.width, targetCanvas.height);
+      
+      const imageData = ctx.getImageData(0, 0, targetCanvas.width, targetCanvas.height);
+      const data = imageData.data;
+      
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+        
+        const greenDiff = g - Math.max(r, b);
+        const maxChannel = Math.max(r, g, b);
+        
+        const isStrongGreen = (
+          g > 100 && greenDiff > 20 && 
+          g > r * 1.2 && g > b * 1.2 && maxChannel > 80
+        );
+        
+        const isMediumGreen = (
+          g > 60 && greenDiff > 10 && 
+          g > r * 1.1 && g > b * 1.1 && maxChannel > 50
+        );
+        
+        if (isStrongGreen) {
+          data[i + 3] = 0;
+        } else if (isMediumGreen) {
+          const edgeFactor = Math.min(greenDiff / 30, 1);
+          data[i + 3] = Math.round((1 - edgeFactor) * 255);
+        }
+      }
+      
+      ctx.putImageData(imageData, 0, 0);
+    }
+    
+    function setupChromaKeyOptimized(sourceVideo, targetCanvas) {
+      let animationFrameId = null;
+      let lastFrameTime = 0;
+      const frameInterval = 1000 / 30;
+      
+      const render = (currentTime) => {
+        if (currentTime - lastFrameTime >= frameInterval) {
+          applyChromaKeyOptimized(sourceVideo, targetCanvas);
+          lastFrameTime = currentTime;
+        }
+        animationFrameId = requestAnimationFrame(render);
+      };
+      
+      animationFrameId = requestAnimationFrame(render);
+      
+      return () => {
+        if (animationFrameId !== null) {
+          cancelAnimationFrame(animationFrameId);
+        }
+      };
+    }
+    
+    function updateChromaKeyState() {
+      const videoElement = document.getElementById('avatarVideo');
+      const canvasElement = document.getElementById('avatarCanvas');
+      const chromaKeyToggle = document.getElementById('chromaKeyToggle');
+      const backgroundSelector = document.getElementById('backgroundSelector');
+      
+      if (!videoElement || !videoElement.srcObject) return;
+      
+      if (stopChromaKeyProcessing) {
+        stopChromaKeyProcessing();
+        stopChromaKeyProcessing = null;
+      }
+      
+      if (chromaKeyToggle.checked) {
+        canvasElement.style.display = "block";
+        videoElement.style.display = "none";
+        backgroundSelector.style.display = "block";
+        
+        stopChromaKeyProcessing = setupChromaKeyOptimized(videoElement, canvasElement);
+        
+        console.log('✅ Green screen removed');
+      } else {
+        videoElement.style.display = "block";
+        canvasElement.style.display = "none";
+        backgroundSelector.style.display = "none";
+        console.log('🎬 Normal video mode');
+      }
+    }
+    // ========================================
+    // AVATAR INITIALIZATION & CONNECTION
+    // ========================================
+    
+    async function initializeAvatar() {
+      try {
+        updateStatus('avatarStatus', 'Getting access token...', '');
+        document.getElementById('initBtn').disabled = true;
+        
+        // Initialize GPT-4o first
+        await initializeGPT();
+        
+        const tokenResponse = await fetch('/api/get-access-token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        
+        if (!tokenResponse.ok) throw new Error('Failed to get token');
+        
+        const { token } = await tokenResponse.json();
+        accessToken = token;
+        updateStatus('avatarStatus', '✅ Token received', 'success');
+        
+            updateStatus('avatarStatus', 'Creating session (GPT-4o handles all intelligence)...', '');
+
+            // CONTROL VERSION: Empty prompt - GPT-4o handles everything
+            const minimalPrompt = `Speak naturally.`;
+
+            const sessionResponse = await fetch('https://api.heygen.com/v1/streaming.new', {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${accessToken}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                quality: 'medium',
+                avatar_name: 'Anna_public_3_20240108',
+                voice: {
+                voice_id: '077ab11b14f04ce0b49b5f6e5cc20979'
+                },
+                knowledge_base: minimalPrompt  // Minimal - just for avatar behavior
+            })
+            });
+        
+        if (!sessionResponse.ok) throw new Error('Failed to create session');
+        
+        const sessionData = await sessionResponse.json();
+        sessionInfo = sessionData.data;
+        updateStatus('avatarStatus', '✅ Session created (GPT-4o integrated)', 'success');
+        
+        await setupWebRTC();
+        
+      } catch (error) {
+        updateStatus('avatarStatus', `❌ Error: ${error.message}`, 'error');
+        document.getElementById('initBtn').disabled = false;
+      }
+    }
+    
+    async function setupWebRTC() {
+      try {
+        updateStatus('avatarStatus', 'Setting up WebRTC connection...', '');
+        
+        peerConnection = new RTCPeerConnection({
+          iceServers: sessionInfo.ice_servers2 || sessionInfo.ice_servers || []
+        });
+        
+        peerConnection.ontrack = (event) => {
+          const video = document.getElementById('avatarVideo');
+          if (event.streams && event.streams[0]) {
+            video.srcObject = event.streams[0];
+            updateStatus('avatarStatus', '🎥 Avatar video connected', 'success');
+          }
+        };
+
+        // DataChannel for WebSocket responses
+        peerConnection.ondatachannel = (event) => {
+          const dataChannel = event.channel;
+          console.log('📡 Data channel opened:', dataChannel.label);
+          
+          document.getElementById('websocketStatus').innerHTML = 
+            '<span style="color: #28a745;">✅ WebSocket connected - Ready to capture GPT-4o responses</span>';
+          
+          dataChannel.onopen = () => {
+            console.log('📡 Data channel ready to receive avatar responses');
+            updateStatus('avatarStatus', '📡 Direct response capture enabled', 'success');
+          };
+          
+          dataChannel.onmessage = (event) => {
+            try {
+              let data;
+              if (event.data instanceof ArrayBuffer) {
+                const decoder = new TextDecoder('utf-8');
+                const text = decoder.decode(event.data);
+                data = JSON.parse(text);
+              } else {
+                data = JSON.parse(event.data);
+              }
+              
+              console.log('📡 WebSocket data:', data);
+              handleAvatarMessage(data);
+              
+            } catch (error) {
+              console.error('📡 Error parsing WebSocket data:', error);
+            }
+          };
+          
+          dataChannel.onerror = (error) => {
+            console.error('📡 Data channel error:', error);
+            document.getElementById('websocketStatus').innerHTML = 
+              '<span style="color: #dc3545;">❌ WebSocket error: ' + error + '</span>';
+          };
+          
+          dataChannel.onclose = () => {
+            console.log('📡 Data channel closed');
+            document.getElementById('websocketStatus').innerHTML = 
+              '<span style="color: #ff9800;">⚠️ WebSocket disconnected</span>';
+          };
+        };
+        
+        peerConnection.onconnectionstatechange = () => {
+          console.log('WebRTC state:', peerConnection.connectionState);
+          if (peerConnection.connectionState === 'connected') {
+            updateStatus('avatarStatus', '🎉 Control avatar with GPT-4o ready!', 'success');
+            document.getElementById('startConversationBtn').disabled = false;
+          }
+        };
+        
+        if (sessionInfo.sdp) {
+          await peerConnection.setRemoteDescription(new RTCSessionDescription(sessionInfo.sdp));
+          const answer = await peerConnection.createAnswer();
+          await peerConnection.setLocalDescription(answer);
+          
+          const startResponse = await fetch('https://api.heygen.com/v1/streaming.start', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${accessToken}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              session_id: sessionInfo.session_id,
+              sdp: { type: 'answer', sdp: answer.sdp }
+            })
+          });
+          
+          if (startResponse.ok) {
+            updateStatus('avatarStatus', '✅ Streaming started with WebSocket', 'success');
+          }
+        }
+        
+      } catch (error) {
+        throw new Error(`WebRTC setup failed: ${error.message}`);
+      }
+    }
+    
+    function enableConversation() {
+      conversationActive = true;
+      
+      initializeConversationLog();
+      startAutoSave();
+      
+      document.getElementById('messageInput').disabled = false;
+      document.getElementById('sendBtn').disabled = false;
+      document.getElementById('micBtn').disabled = false;
+      document.getElementById('stopBtn').disabled = false;
+      document.getElementById('startConversationBtn').disabled = true;
+      
+      updateStatus('avatarStatus', '🗣️ Control mode with GPT-4o activated', 'success');
+      addToConversation('System', '🧠 Control Avatar Active - GPT-4o generating responses', 'system-message');
+      
+      setupVoiceRecognition();
+      
+      setTimeout(async () => {
+        sendIntro();
+      }, 1000);
+    }
+    
+
+        async function sendIntro() {
+    try {
+        // Generate intro with GPT-4o
+        const introPrompt = "Say a brief professional greeting (1 sentence) introducing yourself as PERACA, a helpful assistant.";
+        
+        // Temporarily add system message to get intro
+        const tempHistory = [
+        {
+            role: 'system',
+            content: 'You are PERACA, a helpful virtual assistant. Respond with a brief, professional greeting in ONE sentence only.'
+        },
+        {
+            role: 'user',
+            content: introPrompt
+        }
+        ];
+        
+        const response = await fetch('/api/gpt-chat', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            messages: tempHistory,
+            model: gptModel,
+            temperature: 0.7,
+            max_tokens: 50
+        })
+        });
+        
+        const data = await response.json();
+        const introMessage = data.success ? data.response : "Hello! I'm PERACA. How can I help you today?";
+        
+        console.log('📝 Intro message from GPT-4o:', introMessage);
+        
+        // Create log entry FIRST
+        const logIndex = logAvatarResponse(
+        "", // Empty - WebSocket will fill
+        Date.now(),
+        data.usage
+        );
+        
+        // Set up WebSocket capture
+        currentAvatarLogIndex = logIndex;
+        avatarResponseStartTime = Date.now();
+        accumulatedResponse = '';
+        
+        console.log('📝 Intro: Created log entry at index:', logIndex);
+        
+        // Add placeholder
+        addToConversation('PERACA (GPT-4o)', '[Speaking intro...]', 'avatar-message');
+        
+        // Send request with 'repeat' mode
+        const heygenResponse = await fetch('https://api.heygen.com/v1/streaming.task', {
+        method: 'POST',
+        headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            session_id: sessionInfo.session_id,
+            text: introMessage,
+            task_type: 'repeat'  // ⭐ Use repeat mode
+        })
+        });
+        
+        if (heygenResponse.ok) {
+        console.log('✅ Intro request sent - WebSocket will capture response');
+        
+        // Add to conversation history for context
+        conversationHistory.push({
+            role: 'assistant',
+            content: introMessage
+        });
+        }
+    } catch (error) {
+        console.error('Intro error:', error);
+    }
+    }
+
+
+
+    
+    async function stopAvatar() {
+      try {
+        if (recognition && isRecording) {
+          recognition.stop();
+        }
+        
+        if (continuousMode) {
+          stopContinuousMode();
+        }
+        
+        if (cameraActive) {
+          await toggleCamera();
+        }
+        
+        if (peerConnection) peerConnection.close();
+        
+        const video = document.getElementById('avatarVideo');
+        if (video.srcObject) {
+          video.srcObject.getTracks().forEach(track => track.stop());
+          video.srcObject = null;
+        }
+        
+        if (sessionInfo && accessToken) {
+          await fetch('https://api.heygen.com/v1/streaming.stop', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${accessToken}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ session_id: sessionInfo.session_id })
+          });
+        }
+        
+        conversationActive = false;
+        sessionInfo = null;
+        accessToken = null;
+        isRecording = false;
+        currentTranscript = '';
+        speechStartTime = null;
+        speechEndTime = null;
+        conversationHistory = [];
+        
+        document.getElementById('initBtn').disabled = false;
+        document.getElementById('startConversationBtn').disabled = true;
+        document.getElementById('messageInput').disabled = true;
+        document.getElementById('sendBtn').disabled = true;
+        document.getElementById('micBtn').disabled = true;
+        document.getElementById('stopBtn').disabled = true;
+        
+        if (conversationLog.conversations.length > 0) {
+          document.getElementById('logStatus').innerHTML = 
+            `Session ended - ${conversationLog.conversations.length} entries logged (GPT-4o: ${gptRequestCount} requests, ${gptTotalTokens} tokens). Export before restarting.`;
+        } else {
+          document.getElementById('logStatus').innerHTML = 
+            'Session ended - Ready for new conversation';
+        }
+        
+        if (stopChromaKeyProcessing) {
+          stopChromaKeyProcessing();
+          stopChromaKeyProcessing = null;
+        }
+        
+        const chromaToggle = document.getElementById('chromaKeyToggle');
+        if (chromaToggle) chromaToggle.checked = false;
+        
+        const bgSelector = document.getElementById('backgroundSelector');
+        if (bgSelector) bgSelector.style.display = 'none';
+        
+        document.getElementById('websocketStatus').innerHTML = 
+          '<span style="color: #999;">⏳ Waiting for connection...</span>';
+        
+        document.getElementById('gptStatus').innerHTML = 
+          'GPT-4o session ended';
+        
+        updateStatus('avatarStatus', '✅ Control avatar with GPT-4o stopped', 'success');
+        
+      } catch (error) {
+        updateStatus('avatarStatus', `Error: ${error.message}`, 'error');
+      }
+    }
+    
+    document.getElementById('messageInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') sendMessage();
+    });
+    
+    window.addEventListener('load', async () => {
+      updateStatus('controlStatus', 'Control avatar system with GPT-4o ready...', '');
+      addToConversation('System', '🧠 Control System Initialized - GPT-4o will generate all responses', 'system-message');
+      
+      document.getElementById('logStatus').innerHTML = 
+        'Control (GPT-4o) logging ready - Start avatar to begin session';
+      
+      const chromaKeyToggle = document.getElementById('chromaKeyToggle');
+      const backgroundSelector = document.getElementById('backgroundSelector');
+      const backgroundSelect = document.getElementById('backgroundSelect');
+      const canvasElement = document.getElementById('avatarCanvas');
+      
+      if (chromaKeyToggle) {
+        chromaKeyToggle.addEventListener('change', function() {
+          if (this.checked) {
+            backgroundSelector.style.display = 'block';
+          } else {
+            backgroundSelector.style.display = 'none';
+          }
+          updateChromaKeyState();
+        });
+      }
+      
+      if (backgroundSelect) {
+        backgroundSelect.addEventListener('change', function() {
+          canvasElement.className = '';
+          if (this.value) {
+            canvasElement.classList.add(this.value);
+          }
+        });
+      }
+      
+      // Initialize GPT-4o on page load
+      await initializeGPT();
+      
+      console.log('✅ Control avatar system with GPT-4o initialized');
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Complete Working Emotion Detection Demo</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    
+    .container {
+      background: white;
+      border-radius: 10px;
+      padding: 30px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+    
+    h1 {
+      color: #333;
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 20px;
+    }
+    
+    .card {
+      background: #f8f9fa;
+      padding: 20px;
+      border-radius: 10px;
+      border: 1px solid #e9ecef;
+    }
+    
+    .card h3 {
+      margin-top: 0;
+      color: #495057;
+    }
+    
+    button {
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 14px;
+      margin: 5px;
+    }
+    
+    button:hover {
+      background: #0056b3;
+    }
+    
+    button:disabled {
+      background: #6c757d;
+      cursor: not-allowed;
+    }
+    
+    textarea, input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 14px;
+      margin: 10px 0;
+      box-sizing: border-box;
+    }
+    
+    .results {
+      background: #2d3748;
+      color: #e2e8f0;
+      padding: 15px;
+      border-radius: 5px;
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      margin: 10px 0;
+      white-space: pre-wrap;
+      overflow-x: auto;
+      min-height: 100px;
+    }
+    
+    .status {
+      padding: 10px;
+      border-radius: 5px;
+      margin: 10px 0;
+      font-size: 13px;
+    }
+    
+    .status.success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+    
+    .status.warning {
+      background: #fff3cd;
+      color: #856404;
+      border: 1px solid #ffeaa7;
+    }
+    
+    .status.error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+    
+    .video-container {
+      position: relative;
+      width: 100%;
+      height: 250px;
+      background: #000;
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 10px 0;
+    }
+    
+    #userVideo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    
+    #faceCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    
+    .emotion-bars {
+      margin: 15px 0;
+    }
+    
+    .emotion-bar {
+      display: flex;
+      align-items: center;
+      margin: 8px 0;
+      font-size: 13px;
+    }
+    
+    .emotion-label {
+      min-width: 80px;
+      font-weight: bold;
+    }
+    
+    .bar-container {
+      flex: 1;
+      height: 20px;
+      background: #e9ecef;
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 0 10px;
+    }
+    
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #28a745, #ffc107, #dc3545);
+      transition: width 0.3s ease;
+    }
+    
+    .bar-value {
+      min-width: 45px;
+      text-align: right;
+      font-family: monospace;
+    }
+    
+    .fusion-result {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 20px;
+      border-radius: 10px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: bold;
+      margin: 15px 0;
+    }
+    
+    .test-buttons {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 15px 0;
+    }
+    
+    .test-buttons button {
+      background: #6c757d;
+      font-size: 12px;
+      padding: 8px 16px;
+    }
+    
+    .test-buttons button:hover {
+      background: #5a6268;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Complete Working Emotion Detection Demo</h1>
+    <div class="status success">
+      System ready! This demo works without external dependencies and demonstrates real multimodal fusion.
+    </div>
+    
+    <div class="grid">
+      <!-- Text Analysis -->
+      <div class="card">
+        <h3>Text Emotion Analysis</h3>
+        <textarea id="textInput" rows="3" placeholder="Enter text to analyze...">I'm really frustrated with this project, but I'm also excited about the potential!</textarea>
+        <button onclick="analyzeText()">Analyze Text</button>
+        <div id="textStatus" class="status warning">Click analyze to see text emotion results</div>
+        <div id="textResults" class="results">Waiting for analysis...</div>
+      </div>
+      
+      <!-- Face Detection -->
+      <div class="card">
+        <h3>Face Emotion Detection</h3>
+        <div class="video-container">
+          <video id="userVideo" autoplay playsinline muted></video>
+          <canvas id="faceCanvas"></canvas>
+        </div>
+        <button id="cameraBtn" onclick="toggleCamera()">Start Camera</button>
+        <button onclick="analyzeFace()">Analyze Current Face</button>
+        <div id="faceStatus" class="status warning">Camera not started</div>
+        <div id="faceResults" class="results">Waiting for face analysis...</div>
+      </div>
+      
+      <!-- Voice Pattern Analysis -->
+      <div class="card">
+        <h3>Voice Pattern Analysis</h3>
+        <p style="font-size: 13px; color: #666;">
+          Analyzes vocal patterns from text (exclamation marks, caps, intensity words)
+        </p>
+        <button onclick="analyzeVoice()">Analyze Voice Patterns</button>
+        <div id="voiceStatus" class="status warning">Click analyze to see voice pattern results</div>
+        <div id="voiceResults" class="results">Waiting for voice analysis...</div>
+      </div>
+      
+      <!-- Fusion Results -->
+      <div class="card">
+        <h3>Dynamic Fusion Results</h3>
+        <button onclick="runFusion()">Fuse All Results</button>
+        <div class="fusion-result" id="fusionResult">
+          Run individual analyses first, then click Fuse
+        </div>
+        <div class="emotion-bars" id="weightBars">
+          <div class="emotion-bar">
+            <span class="emotion-label">Text:</span>
+            <div class="bar-container"><div class="bar-fill" style="width: 0%"></div></div>
+            <span class="bar-value">0%</span>
+          </div>
+          <div class="emotion-bar">
+            <span class="emotion-label">Face:</span>
+            <div class="bar-container"><div class="bar-fill" style="width: 0%"></div></div>
+            <span class="bar-value">0%</span>
+          </div>
+          <div class="emotion-bar">
+            <span class="emotion-label">Voice:</span>
+            <div class="bar-container"><div class="bar-fill" style="width: 0%"></div></div>
+            <span class="bar-value">0%</span>
+          </div>
+        </div>
+        <div id="fusionResults" class="results">Waiting for fusion...</div>
+      </div>
+    </div>
+    
+    <!-- Test Scenarios -->
+    <div class="container">
+      <h3>Test Conflict Resolution</h3>
+      <div class="test-buttons">
+        <button onclick="testScenario('conflict')">Test Conflict Detection</button>
+        <button onclick="testScenario('agreement')">Test Agreement</button>
+        <button onclick="testScenario('quality')">Test Quality Weighting</button>
+        <button onclick="testScenario('intense')">Test High Intensity</button>
+      </div>
+      <div id="testResults" class="results">Click a test button to see conflict resolution in action</div>
+    </div>
+  </div>
+
+  <!-- Load Human.js for face detection -->
+  <script src="https://cdn.jsdelivr.net/npm/@vladmandic/human@3.0.0/dist/human.js"></script>
+
+  <script>
+    // Global variables
+    let humanInstance = null;
+    let userStream = null;
+    let cameraActive = false;
+    let lastTextResult = null;
+    let lastFaceResult = null;
+    let lastVoiceResult = null;
+    
+    // Emotion labels
+    const EMOTIONS = ['neutral', 'happy', 'sad', 'angry', 'fear', 'surprise', 'disgust'];
+    const BASE_WEIGHTS = { text: 0.5, face: 0.3, voice: 0.2 };
+    
+    // Initialize Human.js for face detection
+    async function initHuman() {
+      try {
+        if (typeof Human === 'undefined') {
+          throw new Error('Human.js library not loaded');
+        }
+        
+        humanInstance = new Human.Human({
+          modelBasePath: 'https://cdn.jsdelivr.net/npm/@vladmandic/human@3.0.0/models/',
+          face: {
+            enabled: true,
+            detector: { rotation: false },
+            mesh: { enabled: true },
+            emotion: { enabled: true }
+          },
+          hand: { enabled: false },
+          body: { enabled: false },
+          object: { enabled: false }
+        });
+        
+        await humanInstance.load();
+        await humanInstance.warmup();
+        
+        console.log('Human.js initialized successfully');
+        return true;
+      } catch (error) {
+        console.error('Human.js initialization failed:', error);
+        return false;
+      }
+    }
+    
+    // Text emotion analysis using pattern matching
+    function analyzeText() {
+      const text = document.getElementById('textInput').value;
+      const textStatus = document.getElementById('textStatus');
+      const textResults = document.getElementById('textResults');
+      
+      if (!text.trim()) {
+        textStatus.textContent = 'Please enter some text to analyze';
+        textStatus.className = 'status error';
+        return;
+      }
+      
+      // Initialize emotion probabilities
+      let emotions = {};
+      EMOTIONS.forEach(e => emotions[e] = 0.1);
+      
+      const lowerText = text.toLowerCase();
+      
+      // Pattern matching for emotions
+      if (lowerText.match(/\b(happy|joy|excited|great|amazing|wonderful|fantastic|love|awesome)\b/)) {
+        emotions.happy = 0.7;
+      } else if (lowerText.match(/\b(sad|depressed|down|hurt|crying|miserable|devastated)\b/)) {
+        emotions.sad = 0.7;
+      } else if (lowerText.match(/\b(angry|mad|furious|frustrated|annoyed|irritated|rage)\b/)) {
+        emotions.angry = 0.7;
+      } else if (lowerText.match(/\b(scared|afraid|worried|anxious|nervous|terrified|panic)\b/)) {
+        emotions.fear = 0.7;
+      } else if (lowerText.match(/\b(wow|incredible|unbelievable|shocked|surprised|omg)\b/)) {
+        emotions.surprise = 0.7;
+      } else if (lowerText.match(/\b(disgusting|gross|revolting|yuck|nasty|awful)\b/)) {
+        emotions.disgust = 0.7;
+      } else {
+        emotions.neutral = 0.6;
+      }
+      
+      // Normalize probabilities
+      const sum = Object.values(emotions).reduce((a, b) => a + b, 0);
+      Object.keys(emotions).forEach(key => emotions[key] /= sum);
+      
+      // Calculate confidence and quality
+      const maxProb = Math.max(...Object.values(emotions));
+      const entropy = -Object.values(emotions).reduce((sum, p) => p > 0 ? sum + p * Math.log(p) : sum, 0);
+      const confidence = 1 - (entropy / Math.log(EMOTIONS.length));
+      
+      let quality = 0.5;
+      const length = text.length;
+      if (length >= 10 && length <= 200) quality += 0.3;
+      else if (length > 5) quality += 0.1;
+      if (confidence > 0.7) quality += 0.2;
+      quality = Math.min(1, quality);
+      
+      const topEmotion = Object.entries(emotions).sort(([,a], [,b]) => b - a)[0];
+      
+      lastTextResult = {
+        modality: 'text',
+        emotions: emotions,
+        topEmotion: topEmotion[0],
+        topScore: topEmotion[1],
+        confidence: confidence,
+        quality: quality,
+        method: 'Pattern Matching'
+      };
+      
+      textStatus.textContent = `Analysis complete: ${topEmotion[0]} (${(topEmotion[1] * 100).toFixed(1)}%)`;
+      textStatus.className = 'status success';
+      
+      textResults.textContent = `Method: ${lastTextResult.method}
+Top Emotion: ${lastTextResult.topEmotion} (${(lastTextResult.topScore * 100).toFixed(1)}%)
+Confidence: ${(lastTextResult.confidence * 100).toFixed(1)}%
+Quality: ${(lastTextResult.quality * 100).toFixed(1)}%
+
+Emotion Probabilities:
+${EMOTIONS.map(e => `${e}: ${(emotions[e] * 100).toFixed(1)}%`).join('\n')}`;
+    }
+    
+    // Toggle camera for face detection
+    async function toggleCamera() {
+      const cameraBtn = document.getElementById('cameraBtn');
+      const faceStatus = document.getElementById('faceStatus');
+      const video = document.getElementById('userVideo');
+      
+      if (!cameraActive) {
+        try {
+          // Initialize Human.js if not already done
+          if (!humanInstance) {
+            faceStatus.textContent = 'Initializing Human.js...';
+            faceStatus.className = 'status warning';
+            const success = await initHuman();
+            if (!success) {
+              faceStatus.textContent = 'Failed to initialize Human.js';
+              faceStatus.className = 'status error';
+              return;
+            }
+          }
+          
+          faceStatus.textContent = 'Starting camera...';
+          faceStatus.className = 'status warning';
+          
+          userStream = await navigator.mediaDevices.getUserMedia({
+            video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }
+          });
+          
+          video.srcObject = userStream;
+          cameraActive = true;
+          cameraBtn.textContent = 'Stop Camera';
+          
+          // Setup canvas
+          const canvas = document.getElementById('faceCanvas');
+          video.onloadedmetadata = () => {
+            canvas.width = video.videoWidth || video.offsetWidth;
+            canvas.height = video.videoHeight || video.offsetHeight;
+          };
+          
+          faceStatus.textContent = 'Camera active - face detection ready';
+          faceStatus.className = 'status success';
+          
+        } catch (error) {
+          faceStatus.textContent = `Camera error: ${error.message}`;
+          faceStatus.className = 'status error';
+          cameraActive = false;
+        }
+      } else {
+        // Stop camera
+        if (userStream) {
+          userStream.getTracks().forEach(track => track.stop());
+          video.srcObject = null;
+        }
+        cameraActive = false;
+        cameraBtn.textContent = 'Start Camera';
+        faceStatus.textContent = 'Camera stopped';
+        faceStatus.className = 'status warning';
+        
+        // Clear canvas
+        const canvas = document.getElementById('faceCanvas');
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+    
+    // Analyze face emotion
+    async function analyzeFace() {
+      const faceStatus = document.getElementById('faceStatus');
+      const faceResults = document.getElementById('faceResults');
+      const video = document.getElementById('userVideo');
+      const canvas = document.getElementById('faceCanvas');
+      const ctx = canvas.getContext('2d');
+      
+      if (!cameraActive || !humanInstance) {
+        faceStatus.textContent = 'Please start camera first';
+        faceStatus.className = 'status error';
+        return;
+      }
+      
+      try {
+        faceStatus.textContent = 'Analyzing face...';
+        faceStatus.className = 'status warning';
+        
+        const result = await humanInstance.detect(video);
+        
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        if (!result.face || result.face.length === 0) {
+          lastFaceResult = {
+            modality: 'face',
+            emotions: { neutral: 1 },
+            topEmotion: 'neutral',
+            topScore: 1,
+            confidence: 0.3,
+            quality: 0.1,
+            method: 'No Face Detected'
+          };
+          
+          faceStatus.textContent = 'No face detected';
+          faceStatus.className = 'status warning';
+        } else {
+          const face = result.face[0];
+          const emotions = {};
+          EMOTIONS.forEach(e => emotions[e] = 0.05);
+          
+          // Process Human.js emotions
+          if (face.emotion && face.emotion.length > 0) {
+            face.emotion.forEach(emo => {
+              const emotion = emo.emotion.toLowerCase();
+              if (EMOTIONS.includes(emotion)) {
+                emotions[emotion] = Math.max(emotions[emotion], emo.score);
+              }
+            });
+          } else {
+            emotions.neutral = 0.8;
+          }
+          
+          // Normalize
+          const sum = Object.values(emotions).reduce((a, b) => a + b, 0);
+          Object.keys(emotions).forEach(key => emotions[key] /= sum);
+          
+          // Calculate quality based on face characteristics
+          let quality = 0.4;
+          if (face.confidence) quality += face.confidence * 0.3;
+          if (face.box && video.videoWidth) {
+            const faceArea = face.box[2] * face.box[3];
+            const imageArea = video.videoWidth * video.videoHeight;
+            const sizeRatio = faceArea / imageArea;
+            if (sizeRatio >= 0.1 && sizeRatio <= 0.4) quality += 0.3;
+            else if (sizeRatio >= 0.05) quality += 0.1;
+          }
+          quality = Math.min(1, quality);
+          
+          const confidence = Math.max(...Object.values(emotions));
+          const topEmotion = Object.entries(emotions).sort(([,a], [,b]) => b - a)[0];
+          
+          lastFaceResult = {
+            modality: 'face',
+            emotions: emotions,
+            topEmotion: topEmotion[0],
+            topScore: topEmotion[1],
+            confidence: confidence,
+            quality: quality,
+            method: 'Human.js Detection'
+          };
+          
+          // Draw face box
+          if (face.box) {
+            ctx.strokeStyle = '#00ff00';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(face.box[0], face.box[1], face.box[2], face.box[3]);
+            
+            ctx.fillStyle = '#00ff00';
+            ctx.font = '14px Arial';
+            ctx.fillText(`${topEmotion[0]} (${(topEmotion[1] * 100).toFixed(1)}%)`, 
+                        face.box[0], face.box[1] - 5);
+          }
+          
+          faceStatus.textContent = `Face detected: ${topEmotion[0]} (${(topEmotion[1] * 100).toFixed(1)}%)`;
+          faceStatus.className = 'status success';
+        }
+        
+        faceResults.textContent = `Method: ${lastFaceResult.method}
+Top Emotion: ${lastFaceResult.topEmotion} (${(lastFaceResult.topScore * 100).toFixed(1)}%)
+Confidence: ${(lastFaceResult.confidence * 100).toFixed(1)}%
+Quality: ${(lastFaceResult.quality * 100).toFixed(1)}%
+
+Emotion Probabilities:
+${EMOTIONS.map(e => `${e}: ${(lastFaceResult.emotions[e] * 100).toFixed(1)}%`).join('\n')}`;
+        
+      } catch (error) {
+        faceStatus.textContent = `Face analysis error: ${error.message}`;
+        faceStatus.className = 'status error';
+        console.error('Face analysis error:', error);
+      }
+    }
+    
+    // Analyze voice patterns from text
+    function analyzeVoice() {
+      const text = document.getElementById('textInput').value;
+      const voiceStatus = document.getElementById('voiceStatus');
+      const voiceResults = document.getElementById('voiceResults');
+      
+      if (!text.trim()) {
+        voiceStatus.textContent = 'Enter text first to analyze voice patterns';
+        voiceStatus.className = 'status error';
+        return;
+      }
+      
+      let emotions = {};
+      EMOTIONS.forEach(e => emotions[e] = 0.1);
+      
+      const lowerText = text.toLowerCase();
+      
+      // Count intensity markers
+      const exclamationCount = (text.match(/!/g) || []).length;
+      const capsCount = (text.match(/[A-Z]/g) || []).length;
+      const intensityWords = lowerText.match(/\b(so|very|really|extremely|absolutely|totally)\b/g) || [];
+      
+      // Calculate intensity factor
+      let intensity = 0.5;
+      if (exclamationCount > 0) intensity += 0.2 * Math.min(3, exclamationCount);
+      if (capsCount > 5) intensity += 0.1;
+      if (intensityWords.length > 0) intensity += 0.2;
+      intensity = Math.min(1, intensity);
+      
+      // Analyze vocal patterns
+      if (lowerText.match(/\b(angry|furious|mad)\b/) || (exclamationCount > 1 && lowerText.includes('no'))) {
+        emotions.angry = 0.4 + 0.4 * intensity;
+      } else if (lowerText.match(/\b(sad|crying|hurt)\b/) || lowerText.includes('...')) {
+        emotions.sad = 0.4 + 0.3 * intensity;
+      } else if (lowerText.match(/\b(excited|amazing|wow)\b/) || exclamationCount > 2) {
+        emotions.happy = 0.4 + 0.4 * intensity;
+      } else if (lowerText.match(/\b(um|uh|er|well)\b/) && lowerText.includes('worried')) {
+        emotions.fear = 0.4 + 0.3 * intensity;
+      } else if (exclamationCount > 0 && lowerText.match(/\b(what|how|wow)\b/)) {
+        emotions.surprise = 0.4 + 0.3 * intensity;
+      } else {
+        emotions.neutral = 0.6;
+      }
+      
+      // Normalize
+      const sum = Object.values(emotions).reduce((a, b) => a + b, 0);
+      Object.keys(emotions).forEach(key => emotions[key] /= sum);
+      
+      // Calculate quality and confidence
+      let quality = 0.5;
+      if (intensityWords.length > 0) quality += 0.2;
+      if (exclamationCount > 0) quality += 0.2;
+      if (text.length > 10) quality += 0.1;
+      quality = Math.min(1, quality);
+      
+      const confidence = Math.max(...Object.values(emotions));
+      const topEmotion = Object.entries(emotions).sort(([,a], [,b]) => b - a)[0];
+      
+      lastVoiceResult = {
+        modality: 'voice',
+        emotions: emotions,
+        topEmotion: topEmotion[0],
+        topScore: topEmotion[1],
+        confidence: confidence,
+        quality: quality,
+        method: 'Pattern Analysis',
+        intensity: intensity
+      };
+      
+      voiceStatus.textContent = `Voice patterns analyzed: ${topEmotion[0]} (intensity: ${(intensity * 100).toFixed(1)}%)`;
+      voiceStatus.className = 'status success';
+      
+      voiceResults.textContent = `Method: ${lastVoiceResult.method}
+Top Emotion: ${lastVoiceResult.topEmotion} (${(lastVoiceResult.topScore * 100).toFixed(1)}%)
+Confidence: ${(lastVoiceResult.confidence * 100).toFixed(1)}%
+Quality: ${(lastVoiceResult.quality * 100).toFixed(1)}%
+Intensity Factor: ${(lastVoiceResult.intensity * 100).toFixed(1)}%
+
+Voice Markers:
+- Exclamation marks: ${exclamationCount}
+- Caps letters: ${capsCount}
+- Intensity words: ${intensityWords.length}
+
+Emotion Probabilities:
+${EMOTIONS.map(e => `${e}: ${(emotions[e] * 100).toFixed(1)}%`).join('\n')}`;
+    }
+    
+    // Fusion algorithm with conflict resolution
+    function runFusion() {
+      const fusionResult = document.getElementById('fusionResult');
+      const fusionResults = document.getElementById('fusionResults');
+      
+      const available = [lastTextResult, lastFaceResult, lastVoiceResult].filter(Boolean);
+      
+      if (available.length === 0) {
+        fusionResult.textContent = 'Run individual analyses first';
+        fusionResults.textContent = 'No results to fuse. Please run text, face, or voice analysis first.';
+        return;
+      }
+      
+      // Calculate dynamic weights
+      const rawWeights = {};
+      let totalWeight = 0;
+      
+      available.forEach(result => {
+        const weight = BASE_WEIGHTS[result.modality] * result.quality * result.confidence;
+        rawWeights[result.modality] = weight;
+        totalWeight += weight;
+      });
+      
+      // Normalize weights
+      const normalizedWeights = {};
+      Object.keys(rawWeights).forEach(modality => {
+        normalizedWeights[modality] = totalWeight > 0 ? rawWeights[modality] / totalWeight : 0;
+      });
+      
+      // Update weight bars
+      updateWeightBars(normalizedWeights);
+      
+      // Fuse emotion probabilities
+      const fusedEmotions = {};
+      EMOTIONS.forEach(e => fusedEmotions[e] = 0);
+      
+      available.forEach(result => {
+        const weight = normalizedWeights[result.modality];
+        Object.keys(result.emotions).forEach(emotion => {
+          fusedEmotions[emotion] += result.emotions[emotion] * weight;
+        });
+      });
+      
+      // Normalize fused emotions
+      const fusedSum = Object.values(fusedEmotions).reduce((a, b) => a + b, 0);
+      Object.keys(fusedEmotions).forEach(key => fusedEmotions[key] /= fusedSum);
+      
+      // Find top emotions
+      const sortedEmotions = Object.entries(fusedEmotions).sort(([,a], [,b]) => b - a);
+      const [topEmotion, topScore] = sortedEmotions[0];
+      const [secondEmotion, secondScore] = sortedEmotions[1] || ['neutral', 0];
+      
+      // Conflict detection
+      const conflictThreshold = 0.25;
+      const conflictDetected = (topScore - secondScore) < conflictThreshold;
+      
+      let finalEmotion = topEmotion;
+      let finalScore = topScore;
+      let resolution = null;
+      let finalMethod = 'majority_vote';
+      
+      if (conflictDetected && available.length > 1) {
+        // Find supporters of each emotion
+        const topSupporters = available.filter(r => r.topEmotion === topEmotion);
+        const secondSupporters = available.filter(r => r.topEmotion === secondEmotion);
+        
+        const topSupportWeight = topSupporters.reduce((sum, r) => 
+          sum + normalizedWeights[r.modality], 0);
+        const secondSupportWeight = secondSupporters.reduce((sum, r) => 
+          sum + normalizedWeights[r.modality], 0);
+        
+        const secondSupportQuality = secondSupporters.length > 0 ?
+          secondSupporters.reduce((sum, r) => sum + r.quality, 0) / secondSupporters.length : 0;
+        
+        // Minority override conditions
+        if (secondSupportWeight > 0.35 && secondSupportQuality > 0.6) {
+          finalEmotion = secondEmotion;
+          finalScore = secondScore;
+          finalMethod = 'minority_override';
+          resolution = {
+            action: 'minority_override',
+            reason: `High-quality minority (quality: ${(secondSupportQuality * 100).toFixed(1)}%) with sufficient weight (${(secondSupportWeight * 100).toFixed(1)}%)`,
+            originalWinner: topEmotion,
+            newWinner: secondEmotion
+          };
+        }
+      }
+      
+      // Update UI
+      fusionResult.textContent = `Final Result: ${finalEmotion.toUpperCase()} (${(finalScore * 100).toFixed(1)}%) - ${finalMethod}`;
+      
+      const resultsText = `Fusion Method: Dynamic Weighting with Conflict Resolution
+Final Emotion: ${finalEmotion} (${(finalScore * 100).toFixed(1)}%)
+Decision Method: ${finalMethod}
+Conflict Detected: ${conflictDetected ? 'YES' : 'NO'}
+
+${resolution ? `Conflict Resolution Applied:
+${resolution.reason}
+Original Winner: ${resolution.originalWinner}
+Override Winner: ${resolution.newWinner}
+
+` : ''}Dynamic Weights Applied:
+${available.map(r => `${r.modality}: ${(normalizedWeights[r.modality] * 100).toFixed(1)}% (base: ${(BASE_WEIGHTS[r.modality] * 100).toFixed(0)}%, quality: ${(r.quality * 100).toFixed(0)}%, conf: ${(r.confidence * 100).toFixed(0)}%)`).join('\n')}
+
+Fused Emotion Probabilities:
+${EMOTIONS.map(e => `${e}: ${(fusedEmotions[e] * 100).toFixed(1)}%`).join('\n')}
+
+Individual Results:
+${available.map(r => `${r.modality.toUpperCase()}: ${r.topEmotion} (${(r.topScore * 100).toFixed(1)}%)`).join('\n')}`;
+      
+      fusionResults.textContent = resultsText;
+    }
+    
+    // Update weight visualization bars
+    function updateWeightBars(weights) {
+      const weightBars = document.getElementById('weightBars');
+      const bars = weightBars.getElementsByClassName('emotion-bar');
+      
+      const modalities = ['text', 'face', 'voice'];
+      modalities.forEach((mod, index) => {
+        if (bars[index]) {
+          const fill = bars[index].querySelector('.bar-fill');
+          const value = bars[index].querySelector('.bar-value');
+          const weight = weights[mod] || 0;
+          
+          fill.style.width = `${weight * 100}%`;
+          value.textContent = `${(weight * 100).toFixed(1)}%`;
+        }
+      });
+    }
+    
+    // Test scenarios for conflict resolution
+    function testScenario(type) {
+      const textInput = document.getElementById('textInput');
+      const testResults = document.getElementById('testResults');
+      
+      switch(type) {
+        case 'conflict':
+          textInput.value = "I'm so happy about this terrible frustrating situation!!!";
+          testResults.textContent = `CONFLICT TEST: Text contains both positive ("happy") and negative ("terrible", "frustrating") words with high intensity markers ("!!!")
+Expected behavior: Should detect conflicting emotions and apply conflict resolution rules`;
+          break;
+          
+        case 'agreement':
+          textInput.value = "I'm feeling really happy and excited about everything!";
+          testResults.textContent = `AGREEMENT TEST: All emotional indicators point to happiness
+Expected behavior: All modalities should agree, no conflict detected`;
+          break;
+          
+        case 'quality':
+          textInput.value = "Bad.";
+          testResults.textContent = `QUALITY TEST: Very short text (low quality) vs longer face/voice analysis
+Expected behavior: Face and voice should get higher weights due to better quality scores`;
+          break;
+          
+        case 'intense':
+          textInput.value = "I am ABSOLUTELY FURIOUS about this TERRIBLE situation!!! Nothing works!!!";
+          testResults.textContent = `INTENSITY TEST: High intensity markers (caps, exclamations, intensity words)
+Expected behavior: Should detect high anger with increased confidence from voice patterns`;
+          break;
+      }
+    }
+    
+    // Initialize the system when page loads
+    window.addEventListener('load', function() {
+      console.log('Emotion Detection Demo loaded');
+      
+      // Try to initialize Human.js in background
+      setTimeout(async () => {
+        try {
+          await initHuman();
+          console.log('Human.js pre-initialized');
+        } catch (error) {
+          console.log('Human.js will be initialized when camera is started');
+        }
+      }, 1000);
+    });
+    
+    // Helper functions for debugging
+    window.debugResults = function() {
+      console.log('Last Results:', {
+        text: lastTextResult,
+        face: lastFaceResult,
+        voice: lastVoiceResult
+      });
+    };
+    
+    window.testAll = function() {
+      analyzeText();
+      setTimeout(() => {
+        analyzeVoice();
+        setTimeout(() => {
+          if (cameraActive) analyzeFace();
+          setTimeout(() => {
+            runFusion();
+          }, 500);
+        }, 500);
+      }, 500);
+    };
+    
+  </script>
+</body>
+</html>

@@ -1,0 +1,3193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PERACA Avatar - Enhanced Emotion Detection</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    
+    .container {
+      background: white;
+      border-radius: 10px;
+      padding: 30px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    h1 {
+      color: #333;
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    
+    .main-layout {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 20px;
+    }
+    
+    .avatar-section {
+      background: #f8f9fa;
+      padding: 20px;
+      border-radius: 10px;
+    }
+    
+    .control-section {
+      background: #f8f9fa;
+      padding: 20px;
+      border-radius: 10px;
+    }
+    
+    .emotion-section {
+      background: #f8f9fa;
+      padding: 20px;
+      border-radius: 10px;
+    }
+    
+    .avatar-section h2, .control-section h2, .emotion-section h2 {
+      margin-top: 0;
+      color: #555;
+    }
+    
+    #avatarVideo {
+      width: 100%;
+      height: 400px;
+      background: #000;
+      border-radius: 8px;
+      object-fit: contain;
+      margin-bottom: 15px;
+    }
+    
+    #userVideo {
+      width: 100%;
+      height: 200px;
+      background: #000;
+      border-radius: 8px;
+      object-fit: cover;
+      margin-bottom: 15px;
+      position: relative;
+    }
+    
+    #faceCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 200px;
+      pointer-events: none;
+      border-radius: 8px;
+    }
+    
+    .conversation-area {
+      background: white;
+      border-radius: 8px;
+      padding: 15px;
+      margin: 15px 0;
+      height: 150px;
+      overflow-y: auto;
+      border: 1px solid #ddd;
+    }
+    
+    .message {
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 8px;
+    }
+    
+    .user-message {
+      background: #e3f2fd;
+      text-align: right;
+    }
+    
+    .avatar-message {
+      background: #f1f8e9;
+    }
+    
+    .system-message {
+      background: #fff3e0;
+      font-style: italic;
+      font-size: 0.9em;
+    }
+    
+    .chat-input-area {
+      display: flex;
+      gap: 10px;
+      margin-top: 15px;
+    }
+    
+    #messageInput {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 16px;
+    }
+    
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    
+    button:hover {
+      background: #0056b3;
+    }
+    
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    
+    button.success {
+      background: #28a745;
+    }
+    
+    button.danger {
+      background: #dc3545;
+    }
+    
+    .status {
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 5px;
+      background: #e9ecef;
+      font-size: 12px;
+      font-family: monospace;
+      max-height: 100px;
+      overflow-y: auto;
+    }
+    
+    .status.success {
+      background: #d4edda;
+      color: #155724;
+    }
+    
+    .status.error {
+      background: #f8d7da;
+      color: #721c24;
+    }
+    
+    .voice-section {
+      margin: 20px 0;
+      padding: 15px;
+      background: #e8f5e8;
+      border-radius: 8px;
+    }
+    
+    .voice-section h3 {
+      margin: 0 0 10px 0;
+      color: #2e7d32;
+    }
+    
+    .mic-btn {
+      width: 100%;
+      padding: 15px;
+      font-size: 16px;
+      background: #4caf50;
+      transition: all 0.3s;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+    
+    .mic-btn:hover {
+      background: #45a049;
+    }
+    
+    .mic-btn.recording {
+      background: #f44336;
+      animation: pulse 1s infinite;
+    }
+    
+    .voice-status {
+      background: white;
+      padding: 10px;
+      border-radius: 5px;
+      margin: 10px 0;
+      font-size: 12px;
+      font-family: monospace;
+    }
+    
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.7; }
+      100% { opacity: 1; }
+    }
+    
+    .emotion-results {
+      background: white;
+      border-radius: 8px;
+      padding: 15px;
+      margin: 10px 0;
+      border: 1px solid #ddd;
+    }
+    
+    .emotion-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid #eee;
+    }
+    
+    .emotion-item:last-child {
+      border-bottom: none;
+    }
+    
+    .emotion-label {
+      font-weight: bold;
+      color: #555;
+    }
+    
+    .emotion-value {
+      padding: 4px 8px;
+      border-radius: 4px;
+      background: #f0f0f0;
+      font-family: monospace;
+      font-size: 12px;
+    }
+    
+    .advanced-emotion {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 15px;
+      border-radius: 8px;
+      text-align: center;
+      margin: 15px 0;
+      font-size: 18px;
+      font-weight: bold;
+    }
+    
+    .emotion-weights {
+      background: #fff3cd;
+      border: 1px solid #ffeaa7;
+      border-radius: 5px;
+      padding: 10px;
+      margin: 10px 0;
+      font-size: 11px;
+    }
+    
+    .enhanced-weights {
+      background: #d1f2eb;
+      border: 1px solid #4ecdc4;
+      border-radius: 5px;
+      padding: 10px;
+      margin: 10px 0;
+      font-size: 11px;
+    }
+    
+    .conflict-resolution {
+      background: #e8daef;
+      border: 1px solid #bb8fce;
+      border-radius: 5px;
+      padding: 10px;
+      margin: 10px 0;
+      font-size: 11px;
+    }
+    
+    .inject-section {
+      margin: 20px 0;
+      padding: 15px;
+      background: #fff3cd;
+      border-radius: 8px;
+    }
+    
+    .inject-section h3 {
+      margin: 0 0 10px 0;
+      color: #856404;
+    }
+    
+    #injectMessage {
+      width: 100%;
+      padding: 8px;
+      margin: 10px 0;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      resize: vertical;
+    }
+    
+    .context-display {
+      background: #e8f5e8;
+      padding: 10px;
+      border-radius: 5px;
+      margin: 10px 0;
+      font-size: 12px;
+      border-left: 4px solid #28a745;
+    }
+    
+    .task-mode-selector {
+      margin: 15px 0;
+      padding: 15px;
+      background: #e3f2fd;
+      border-radius: 8px;
+    }
+    
+    .task-mode-selector h3 {
+      margin: 0 0 10px 0;
+      color: #1976d2;
+    }
+    
+    .mode-buttons {
+      display: flex;
+      gap: 10px;
+    }
+    
+    .mode-btn {
+      padding: 10px 20px;
+      background: white;
+      border: 2px solid #2196f3;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    
+    .mode-btn.active {
+      background: #2196f3;
+      color: white;
+    }
+    
+    .detection-status {
+      background: #e8f4fd;
+      border: 1px solid #bee5eb;
+      border-radius: 5px;
+      padding: 8px;
+      margin: 5px 0;
+      font-size: 11px;
+      text-align: center;
+    }
+    
+    .detection-status.active {
+      background: #d1ecf1;
+      animation: blink 1s infinite;
+    }
+    
+    @keyframes blink {
+      0%, 50% { opacity: 1; }
+      51%, 100% { opacity: 0.7; }
+    }
+    
+    .face-debug {
+      background: #f8f9fa;
+      border: 1px solid #dee2e6;
+      border-radius: 5px;
+      padding: 10px;
+      margin: 10px 0;
+      font-size: 11px;
+      font-family: monospace;
+    }
+    
+    .advanced-badge {
+      background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+      color: white;
+      padding: 5px 10px;
+      border-radius: 15px;
+      font-size: 12px;
+      font-weight: bold;
+      display: inline-block;
+      margin: 5px 0;
+    }
+    
+    .loading-indicator {
+      background: #e3f2fd;
+      border: 1px solid #90caf9;
+      border-radius: 5px;
+      padding: 10px;
+      margin: 10px 0;
+      text-align: center;
+      color: #1976d2;
+    }
+    
+    @media (max-width: 1200px) {
+      .main-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🤖 PERACA Avatar - Enhanced Emotion Detection System</h1>
+    <div class="advanced-badge">🚀 Enhanced with RoBERTa GoEmotions + Dynamic Conflict Resolution</div>
+    
+    <div class="main-layout">
+      <!-- Avatar Section -->
+      <div class="avatar-section">
+        <h2>Interactive Avatar</h2>
+        
+        <video id="avatarVideo" autoplay playsinline></video>
+        
+        <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+          <button id="initBtn" onclick="initializeAvatar()">Initialize Avatar</button>
+          <button id="startConversationBtn" onclick="enableConversation()" disabled class="success">Start TALK Mode</button>
+          <button id="stopBtn" onclick="stopAvatar()" disabled class="danger">Stop</button>
+        </div>
+        
+        <!-- Task Mode Display -->
+        <div class="task-mode-selector">
+          <h3>Task Mode</h3>
+          <div class="mode-buttons">
+            <div class="mode-btn active" onclick="setTaskMode('talk', this)">TALK (AI Conversation)</div>
+            <div class="mode-btn" onclick="setTaskMode('repeat', this)">REPEAT (Text-to-Speech)</div>
+          </div>
+        </div>
+        
+<!-- Enhanced Avatar Emotion Test Panel -->
+        <div class="task-mode-selector" style="background: #ffe4e1;">
+          <h3>🎭 Test Avatar Emotional Speaking Styles</h3>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
+            <button onclick="testEmotionalStyle('happy')" style="background: #4caf50;">😊 Happy Style</button>
+            <button onclick="testEmotionalStyle('sad')" style="background: #2196f3;">😢 Sad Style</button>
+            <button onclick="testEmotionalStyle('angry')" style="background: #f44336;">😠 Angry Style</button>
+            <button onclick="testEmotionalStyle('fear')" style="background: #ff9800;">😰 Fear Style</button>
+            <button onclick="testEmotionalStyle('surprise')" style="background: #9c27b0;">😲 Surprise Style</button>
+            <button onclick="testEmotionalStyle('neutral')" style="background: #607d8b;">😐 Neutral Style</button>
+          </div>
+          <button onclick="testEmotionalResponse()" style="width: 100%; margin-top: 10px; background: #673ab7;">
+            🎪 Test Full Emotional Response System
+          </button>
+          <div style="font-size: 11px; color: #666; margin-top: 10px;">
+            Tests speaking style, punctuation, and word choice for each emotion.<br>
+            Voice tone should vary even if facial expressions don't.
+          </div>
+
+          <!-- Advanced Emotion Switching Test Panel -->
+<div class="task-mode-selector" style="background: #e8f0fe; border: 2px solid #1976d2;">
+  <h3>🔄 Test Emotion Switching Methods</h3>
+  
+  <!-- Option B: Session Restart Test -->
+  <div style="margin: 15px 0; padding: 10px; background: #fff; border-radius: 5px;">
+    <h4>Option B: Session Restart</h4>
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;">
+      <button onclick="testSessionRestart('happy')" style="background: #4caf50; font-size: 12px;">Happy→Restart</button>
+      <button onclick="testSessionRestart('sad')" style="background: #2196f3; font-size: 12px;">Sad→Restart</button>
+      <button onclick="testSessionRestart('serious')" style="background: #f44336; font-size: 12px;">Serious→Restart</button>
+    </div>
+    <div id="restartTimer" style="margin-top: 5px; font-size: 11px; color: #666;">
+      Restart time: <span id="restartTime">Not tested</span>
+    </div>
+  </div>
+  
+  <!-- Option C: Multiple Sessions Test -->
+  <div style="margin: 15px 0; padding: 10px; background: #fff; border-radius: 5px;">
+    <h4>Option C: Pre-loaded Sessions</h4>
+    <button onclick="initializeMultipleSessions()" style="width: 100%; background: #9c27b0; margin-bottom: 10px;">
+      Initialize 3 Sessions (Happy/Sad/Neutral)
+    </button>
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;">
+      <button onclick="switchToSession('happy')" style="background: #4caf50; font-size: 12px;" disabled id="switchHappy">Switch→Happy</button>
+      <button onclick="switchToSession('sad')" style="background: #2196f3; font-size: 12px;" disabled id="switchSad">Switch→Sad</button>
+      <button onclick="switchToSession('neutral')" style="background: #607d8b; font-size: 12px;" disabled id="switchNeutral">Switch→Neutral</button>
+    </div>
+    <div id="switchTimer" style="margin-top: 5px; font-size: 11px; color: #666;">
+      Switch time: <span id="switchTime">Not tested</span> | Sessions ready: <span id="sessionsReady">0/3</span>
+    </div>
+  </div>
+  
+  <!-- Test Results Display -->
+  <div style="margin-top: 10px; padding: 10px; background: #f5f5f5; border-radius: 5px; font-size: 11px;">
+    <strong>Test Results:</strong>
+    <div id="testResults" style="margin-top: 5px; max-height: 100px; overflow-y: auto;">
+      Ready to test emotion switching...
+    </div>
+  </div>
+</div>
+
+
+          <!-- Emotion Indicator Overlay -->
+          <div id="emotionOverlay" style="position: absolute; top: 10px; right: 10px; z-index: 100; display: none;">
+            <div style="background: rgba(0,0,0,0.7); color: white; padding: 10px; border-radius: 10px; font-size: 24px;">
+              <span id="emotionIcon">😐</span>
+              <span id="emotionLabel" style="font-size: 14px; margin-left: 5px;">Neutral</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Emotion Verification Toggle -->
+        <div class="task-mode-selector" style="background: #f0f8ff;">
+          <h3>🎭 Emotion Verification</h3>
+          <div class="mode-buttons">
+            <div class="mode-btn" id="emotionVerifyBtn" onclick="toggleEmotionVerification(this)">OFF - Normal Response</div>
+          </div>
+          <div style="font-size: 11px; color: #666; margin-top: 5px;">
+            ON = Avatar announces detected emotion first<br>
+            OFF = Avatar responds normally without announcing
+          </div>
+        </div>
+        
+        <!-- Active Context Display -->
+        <div id="activeContext" class="context-display" style="display: none;">
+          <strong>Active Context:</strong> <span id="contextText">None</span>
+        </div>
+        
+        <!-- Conversation Area -->
+        <div class="conversation-area" id="conversationArea">
+          <div class="system-message">Enhanced Emotion Detection System Active</div>
+        </div>
+        
+        <!-- Chat Input -->
+        <div class="chat-input-area">
+          <input type="text" id="messageInput" placeholder="Type message or use voice input..." disabled>
+          <button id="sendBtn" onclick="sendMessage()" disabled>Send</button>
+        </div>
+        
+        <div class="status" id="avatarStatus">Ready to initialize enhanced avatar...</div>
+      </div>
+      
+      <!-- Control Section -->
+      <div class="control-section">
+        <h2>Voice & Context Controls</h2>
+        
+        <!-- User Camera -->
+        <div style="margin: 10px 0;">
+          <h3>User Camera (Human.js Face Detection)</h3>
+          <div style="position: relative;">
+            <video id="userVideo" autoplay playsinline muted></video>
+            <canvas id="faceCanvas"></canvas>
+          </div>
+          <button id="cameraBtn" onclick="toggleCamera()" style="width: 100%; margin-top: 5px;">📹 Start Camera</button>
+          
+<!-- Add this after the camera button -->
+<button onclick="testFaceEmotions()" style="width: 100%; margin-top: 5px; background: #9c27b0;">
+  🎭 Test Face Detection
+</button>
+<div style="margin-top: 10px; padding: 10px; background: #fff; border-radius: 5px; font-size: 11px;">
+  <strong>Face Tips for Better Detection:</strong><br>
+  • Ensure good lighting on your face<br>
+  • Face camera directly<br>
+  • Show clear expressions<br>
+  • Try smiling, frowning, or raising eyebrows<br>
+  • Detection improves with practice
+</div>
+
+          <!-- Face Detection Debug Info -->
+          <div class="face-debug" id="faceDebug">
+            Human.js Status: Not loaded<br>
+            Models loaded: No<br>
+            Face detected: No<br>
+            Last detection: Never
+          </div>
+        </div>
+        
+        <!-- Voice Input Section -->
+        <div class="voice-section">
+          <h3>🎤 Voice Input + Enhanced Detection</h3>
+          <button id="micBtn" class="mic-btn" onclick="toggleMicrophone()" disabled>🎤 Click & Speak</button>
+          <div class="voice-status" id="voiceStatus">Voice analysis ready when avatar is connected</div>
+        </div>
+
+        <!-- Add this after the mic button in the voice-section -->
+<button onclick="forceResetVoiceRecognition()" style="width: 100%; margin-top: 5px; background: #ff9800;">
+  🔄 Reset Voice (If Stuck)
+</button>
+<div style="margin-top: 10px; padding: 10px; background: #fff; border-radius: 5px; font-size: 11px;">
+  <strong>Voice Tips:</strong><br>
+  • Click mic once to start<br>
+  • Speak clearly and stop when done<br>
+  • Click "Reset Voice" if stuck<br>
+  • Wait 1-2 seconds between attempts
+</div>
+        
+        <!-- Context Injection -->
+        <div class="inject-section">
+          <h3>Inject Custom Context</h3>
+          <textarea id="injectMessage" rows="3" placeholder="e.g., 'Be more supportive and caring'"></textarea>
+          <button onclick="updateContext()" id="injectBtn" disabled style="width: 100%;">Update Knowledge Context</button>
+          <button onclick="clearContext()" id="clearBtn" disabled style="width: 100%; margin-top: 5px; background: #6c757d;">Clear Context</button>
+        </div>
+        
+        <div class="status" id="controlStatus">Enhanced emotion detection loading...</div>
+      </div>
+      
+      <!-- Enhanced Emotion Detection Section -->
+      <div class="emotion-section">
+        <h2>🚀 Enhanced Real-Time Emotion Detection</h2>
+        
+        <!-- Loading Status -->
+        <div class="loading-indicator" id="loadingStatus">
+          Loading Enhanced AI Models...<br>
+          <span id="loadingProgress">Initializing...</span>
+        </div>
+        
+        <!-- Detection Status -->
+        <div class="detection-status" id="detectionStatus">
+          Enhanced emotion detection ready - speak to activate
+        </div>
+        
+        <!-- Dynamic Weights Info -->
+        <div class="enhanced-weights" id="dynamicWeights">
+          <strong>Dynamic Detection Weights:</strong><br>
+          <span id="weightDisplay">Weights adjust based on confidence and quality</span>
+        </div>
+        
+        <!-- Conflict Resolution Info -->
+        <div class="conflict-resolution">
+          <strong>Conflict Resolution:</strong><br>
+          • Confidence-based dynamic weighting<br>
+          • Quality assessment per modality<br>
+          • Consensus detection & minority override
+        </div>
+        
+        <!-- Individual Results -->
+        <div class="emotion-results">
+          <h4 style="margin-top: 0;">Enhanced AI Results:</h4>
+          
+          <div class="emotion-item">
+            <span class="emotion-label">🧠 Sentiment (RoBERTa-28):</span>
+            <span class="emotion-value" id="sentimentResult">waiting...</span>
+          </div>
+          
+          <div class="emotion-item">
+            <span class="emotion-label">👤 Face (Human.js):</span>
+            <span class="emotion-value" id="faceResult">waiting...</span>
+          </div>
+          
+          <div class="emotion-item">
+            <span class="emotion-label">🎵 Voice (Enhanced):</span>
+            <span class="emotion-value" id="voiceResult">waiting...</span>
+          </div>
+        </div>
+        
+        <!-- Final Combined Result -->
+        <div class="advanced-emotion" id="finalEmotion">
+          🚀 Enhanced AI Emotion: Neutral
+        </div>
+        
+        <!-- Detection History -->
+        <div style="margin-top: 15px;">
+          <h4>AI Detection History:</h4>
+          <div class="status" id="emotionHistory" style="height: 120px;">
+            Enhanced emotion detection system initialized
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button onclick="exportConversationLog()" style="width: 100%; margin-top: 10px; background: #4caf50;">
+  💾 Export Conversation Log (JSON)
+</button>
+
+  <!-- Load Human.js from CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@vladmandic/human@3.0.0/dist/human.js"></script>
+  
+  <!-- Add face-api.js for better face emotion detection -->
+<script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+
+  <!-- Load Transformers.js from CDN -->
+  <script type="module">
+    import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.6.0';
+    
+    // Set up environment for browser usage
+    env.allowRemoteModels = true;
+    env.allowLocalModels = false;
+    env.backends.onnx.wasm.numThreads = 4;
+    
+    // Make pipeline available globally
+    window.transformersPipeline = pipeline;
+    
+    // Enhanced model loader
+    window.loadEnhancedModels = async function() {
+      try {
+        // Try to load RoBERTa GoEmotions (28 classes)
+        try {
+          window.emotionClassifier = await pipeline(
+            'text-classification',
+            'SamLowe/roberta-base-go_emotions'
+          );
+          console.log('✅ RoBERTa GoEmotions loaded');
+          window.updateLoadingProgress('RoBERTa GoEmotions loaded ✅');
+        } catch (e) {
+          // Fallback to simpler model
+          window.emotionClassifier = await pipeline(
+            'sentiment-analysis',
+            'Xenova/bert-base-multilingual-uncased-sentiment'
+          );
+          console.log('⚠️ Using fallback sentiment model');
+        }
+        
+        window.transformersLoaded = true;
+        return true;
+      } catch (error) {
+        console.error('Enhanced model loading error:', error);
+        window.transformersLoaded = true; // Mark as loaded anyway to proceed
+        return false;
+      }
+    }
+    
+    // Start loading immediately
+    window.loadEnhancedModels();
+  </script>
+  <script>
+    // Global variables
+    let accessToken = null;
+    let sessionInfo = null;
+    let peerConnection = null;
+    let conversationActive = false;
+    let knowledgeContext = '';
+    let currentTaskMode = 'talk';
+    let emotionVerificationEnabled = false;
+// Conversation logging system
+let conversationLog = {
+  sessionId: null,
+  startTime: null,
+  avatar: {
+    name: 'PERACA',
+    model: 'anna_public_3_20240108'
+  },
+  user: {
+    name: 'Moha'
+  },
+  conversations: []
+};
+
+// Initialize session when avatar starts
+function initializeConversationLog() {
+  conversationLog.sessionId = 'session_' + Date.now();
+  conversationLog.startTime = new Date().toISOString();
+  conversationLog.conversations = [];
+  console.log('Conversation logging started:', conversationLog.sessionId);
+}
+
+// Log user speech with all emotion data
+function logUserSpeech(transcript, emotions, startTime, endTime) {
+  const entry = {
+    type: 'user',
+    speaker: conversationLog.user.name,
+    content: transcript,
+    timestamp: {
+      start: startTime,
+      end: endTime,
+      duration: ((endTime - startTime) / 1000).toFixed(2) + ' seconds'
+    },
+    emotions: {
+      face: emotions.face || 'not detected',
+      sentiment: emotions.sentiment || 'neutral',
+      voice: emotions.voice || 'neutral',
+      overall: emotions.overall || 'neutral',
+      confidence: emotions.confidence || 0
+    },
+    detectionDetails: {
+      faceConfidence: emotions.faceConfidence || 0,
+      sentimentConfidence: emotions.sentimentConfidence || 0,
+      voiceConfidence: emotions.voiceConfidence || 0,
+      conflictResolution: emotions.conflictResolution || 'none'
+    }
+  };
+  
+  conversationLog.conversations.push(entry);
+  console.log('Logged user speech:', entry);
+}
+
+// Log avatar response with emotion context
+function logAvatarResponse(message, emotion, empathyLevel, startTime) {
+  const entry = {
+    type: 'avatar',
+    speaker: conversationLog.avatar.name,
+    content: message,
+    timestamp: {
+      start: startTime,
+      end: null, // Will be updated when avatar finishes speaking
+      duration: null
+    },
+    emotionalContext: {
+      detectedUserEmotion: emotion,
+      empathyLevel: empathyLevel,
+      responseStyle: getResponseStyle(emotion)
+    },
+    voiceTone: getVoiceTone(emotion)
+  };
+  
+  conversationLog.conversations.push(entry);
+  console.log('Logged avatar response:', entry);
+  
+  // Return index so we can update end time later
+  return conversationLog.conversations.length - 1;
+}
+
+// Helper functions
+function getResponseStyle(emotion) {
+  const styles = {
+    happy: 'cheerful and enthusiastic',
+    sad: 'gentle and compassionate',
+    angry: 'calm and understanding',
+    fear: 'reassuring and supportive',
+    surprise: 'engaged and curious',
+    neutral: 'friendly and professional'
+  };
+  return styles[emotion] || styles.neutral;
+}
+
+function getVoiceTone(emotion) {
+  const tones = {
+    happy: 'upbeat and energetic',
+    sad: 'soft and gentle',
+    angry: 'steady and calm',
+    fear: 'warm and reassuring',
+    surprise: 'animated and interested',
+    neutral: 'conversational'
+  };
+  return tones[emotion] || tones.neutral;
+}
+
+// Export conversation log to JSON file
+function exportConversationLog() {
+  const dataStr = JSON.stringify(conversationLog, null, 2);
+  const dataUri = 'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
+  
+  const exportFileDefaultName = `conversation_${conversationLog.sessionId}.json`;
+  
+  const linkElement = document.createElement('a');
+  linkElement.setAttribute('href', dataUri);
+  linkElement.setAttribute('download', exportFileDefaultName);
+  linkElement.click();
+}
+
+// Auto-save every 5 minutes
+function startAutoSave() {
+  setInterval(() => {
+    saveConversationToLocalStorage();
+  }, 300000); // 5 minutes
+}
+
+// Save to localStorage as backup
+function saveConversationToLocalStorage() {
+  try {
+    localStorage.setItem('conversationLog_' + conversationLog.sessionId, JSON.stringify(conversationLog));
+    console.log('Conversation auto-saved to localStorage');
+  } catch (e) {
+    console.error('Failed to save to localStorage:', e);
+  }
+}
+    
+    
+    // Voice variables
+    let recognition = null;
+    let isRecording = false;
+    
+    // Camera variables
+    let userStream = null;
+    let cameraActive = false;
+    
+    // Advanced AI variables
+    let humanInstance = null;
+    let sentimentClassifier = null;
+    let advancedModelsLoaded = false;
+    
+    // Emotion detection variables
+    let currentTranscript = '';
+    let detectionActive = false;
+    let faceDetectionInterval = null;
+    let advancedFaceEmotions = [];
+    let lastFaceDetection = null;
+    let voiceAudioData = null;
+    
+    // Store last emotion details for conflict resolution
+    window.lastSentimentDetails = null;
+    
+    // Emotion mappings
+    const emotionEmojis = {
+      neutral: '😐',
+      happy: '😊',
+      sad: '😢',
+      angry: '😠',
+      fear: '😰',
+      surprise: '😲',
+      disgust: '🤢'
+    };
+    
+    // Human.js emotion mapping
+    const humanEmotionMapping = {
+      'happy': 'happy',
+      'sad': 'sad',
+      'angry': 'angry',
+      'fearful': 'fear',
+      'disgusted': 'disgust',
+      'surprised': 'surprise',
+      'neutral': 'neutral'
+    };
+    
+    // Update loading progress
+    function updateLoadingProgress(message) {
+      const progressElement = document.getElementById('loadingProgress');
+      if (progressElement) {
+        progressElement.textContent = message;
+      }
+    }
+    
+// Load advanced AI models
+async function loadAdvancedModels() {
+  try {
+    updateLoadingProgress('Loading face emotion models...');
+    addToEmotionHistory('Loading enhanced AI models...');
+    
+    // Load face-api.js models with better error handling
+    try {
+      // Wait for face-api to be available
+      let faceApiAttempts = 0;
+      while (typeof faceapi === 'undefined' && faceApiAttempts < 20) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        faceApiAttempts++;
+      }
+      
+      if (typeof faceapi !== 'undefined') {
+        const MODEL_URL = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights';
+        
+        // Load models one by one for better error handling
+        await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
+        console.log('✅ Face detector loaded');
+        
+        await faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL);
+        console.log('✅ Expression recognition loaded');
+        
+        updateLoadingProgress('Face emotion models loaded ✅');
+        addToEmotionHistory('✅ face-api.js emotion detection loaded');
+        window.faceApiLoaded = true;
+        
+        // Test that face-api is working
+        console.log('Face-api.js version:', faceapi.version);
+      } else {
+        throw new Error('face-api.js library not loaded');
+      }
+    } catch (error) {
+      console.error('Face-api.js load error:', error);
+      updateLoadingProgress('Face models failed, using fallback');
+      window.faceApiLoaded = false;
+      
+      // Try loading Human.js as fallback
+      if (typeof Human !== 'undefined') {
+        const config = {
+          modelBasePath: 'https://cdn.jsdelivr.net/npm/@vladmandic/human@3.0.0/models/',
+          face: {
+            enabled: true,
+            detector: { rotation: false },
+            mesh: { enabled: false },
+            emotion: { enabled: true }
+          },
+          body: { enabled: false },
+          hand: { enabled: false }
+        };
+        
+        humanInstance = new Human.Human(config);
+        await humanInstance.load();
+        await humanInstance.warmup();
+        updateLoadingProgress('Using Human.js fallback ✅');
+        addToEmotionHistory('✅ Human.js fallback loaded');
+      }
+    }
+    
+    // Load text emotion models
+    if (window.loadEnhancedModels) {
+      await window.loadEnhancedModels();
+    }
+    
+    advancedModelsLoaded = true;
+    updateLoadingProgress('All models loaded!');
+    document.getElementById('loadingStatus').style.display = 'none';
+    
+    updateStatus('controlStatus', 'Enhanced emotion detection ready!', 'success');
+    updateFaceDebug();
+    
+    return true;
+    
+  } catch (error) {
+    console.error('Model loading error:', error);
+    updateLoadingProgress(`Error: ${error.message}`);
+    return false;
+  }
+}
+    
+// Test face detection with manual emotions
+function testFaceEmotions() {
+  if (!window.faceApiLoaded) {
+    alert('Face detection not loaded yet. Please wait and try again.');
+    return;
+  }
+  
+  // Simulate different emotions for testing
+  const testSequence = [
+    { emotion: 'happy', confidence: 0.9 },
+    { emotion: 'sad', confidence: 0.8 },
+    { emotion: 'angry', confidence: 0.85 },
+    { emotion: 'surprise', confidence: 0.75 },
+    { emotion: 'neutral', confidence: 0.7 }
+  ];
+  
+  let index = 0;
+  addToEmotionHistory('Starting face emotion test sequence...');
+  
+  const interval = setInterval(() => {
+    if (index >= testSequence.length) {
+      clearInterval(interval);
+      addToEmotionHistory('Face emotion test complete');
+      return;
+    }
+    
+    const test = testSequence[index];
+    document.getElementById('faceResult').textContent = 
+      `TEST: ${test.emotion} (${(test.confidence * 100).toFixed(1)}%)`;
+    addToEmotionHistory(`Testing emotion: ${test.emotion}`);
+    
+    index++;
+  }, 2000);
+}
+
+function updateFaceDebug() {
+  const debugElement = document.getElementById('faceDebug');
+  
+  let emotionSummary = 'None';
+  if (advancedFaceEmotions.length > 0) {
+    const latest = advancedFaceEmotions[advancedFaceEmotions.length - 1];
+    if (latest.allEmotions) {
+      emotionSummary = Object.entries(latest.allEmotions)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(([emotion, score]) => `${emotion}:${(score * 100).toFixed(0)}%`)
+        .join(', ');
+    }
+  }
+  
+  debugElement.innerHTML = `
+    Face Detection: ${window.faceApiLoaded ? 'face-api.js ✅' : 'Fallback ⚠️'}<br>
+    Models loaded: ${advancedModelsLoaded ? 'Yes ✅' : 'No ❌'}<br>
+    Face detected: ${lastFaceDetection ? 'Yes ✅' : 'No ❌'}<br>
+    Last detection: ${lastFaceDetection || 'Never'}<br>
+    Camera active: ${cameraActive ? 'Yes ✅' : 'No ❌'}<br>
+    Latest emotions: ${emotionSummary}<br>
+    Detection count: ${advancedFaceEmotions.length}
+  `;
+}
+    
+    // Utility functions
+    function updateStatus(elementId, message, type = '') {
+      const element = document.getElementById(elementId);
+      const timestamp = new Date().toLocaleTimeString();
+      element.innerHTML += `[${timestamp}] ${message}<br>`;
+      element.className = 'status ' + type;
+      element.scrollTop = element.scrollHeight;
+    }
+    
+    function addToConversation(sender, message, type = '') {
+      const area = document.getElementById('conversationArea');
+      const messageDiv = document.createElement('div');
+      messageDiv.className = `message ${type}`;
+      messageDiv.innerHTML = `<strong>${sender}:</strong> ${message}`;
+      area.appendChild(messageDiv);
+      area.scrollTop = area.scrollHeight;
+    }
+    
+    function addToEmotionHistory(message) {
+      const element = document.getElementById('emotionHistory');
+      const timestamp = new Date().toLocaleTimeString();
+      element.innerHTML += `[${timestamp}] ${message}<br>`;
+      element.scrollTop = element.scrollHeight;
+    }
+
+    
+    // Enhanced sentiment analysis with better emotion detection
+async function analyzeAdvancedSentiment(text) {
+  try {
+    // First try direct emotion keyword detection for obvious cases
+    const lowerText = text.toLowerCase();
+    
+    // Direct emotion statements
+    if (lowerText.includes('feel sad') || lowerText.includes('i am sad') || lowerText.includes("i'm sad")) {
+      window.lastSentimentDetails = { emotion: 'sad', confidence: 0.9, allEmotions: [] };
+      document.getElementById('sentimentResult').textContent = 'sad (90% keyword)';
+      return 'sad';
+    }
+    
+    if (lowerText.includes('feel happy') || lowerText.includes('i am happy') || lowerText.includes("i'm happy")) {
+      window.lastSentimentDetails = { emotion: 'happy', confidence: 0.9, allEmotions: [] };
+      document.getElementById('sentimentResult').textContent = 'happy (90% keyword)';
+      return 'happy';
+    }
+    
+    if (lowerText.includes('angry') || lowerText.includes('frustrated') || lowerText.includes('mad')) {
+      window.lastSentimentDetails = { emotion: 'angry', confidence: 0.9, allEmotions: [] };
+      document.getElementById('sentimentResult').textContent = 'angry (90% keyword)';
+      return 'angry';
+    }
+    
+    // If we have the classifier, use it
+    if (window.emotionClassifier) {
+      try {
+        const results = await window.emotionClassifier(text);
+        
+        // Simple mapping for common labels
+        const emotionMap = {
+          'sadness': 'sad',
+          'joy': 'happy',
+          'anger': 'angry',
+          'fear': 'fear',
+          'surprise': 'surprise',
+          'disgust': 'disgust',
+          'NEGATIVE': 'sad',
+          'POSITIVE': 'happy'
+        };
+        
+        if (results && results[0]) {
+          const label = results[0].label.toLowerCase();
+          let emotion = emotionMap[label] || 'neutral';
+          
+          // Override if text clearly indicates emotion
+          if (lowerText.includes('sad') && emotion !== 'sad') emotion = 'sad';
+          if (lowerText.includes('happy') && emotion !== 'happy') emotion = 'happy';
+          
+          window.lastSentimentDetails = {
+            emotion: emotion,
+            confidence: results[0].score || 0.5,
+            allEmotions: []
+          };
+          
+          document.getElementById('sentimentResult').textContent = 
+            `${emotion} (${(results[0].score * 100).toFixed(1)}%)`;
+          
+          return emotion;
+        }
+      } catch (e) {
+        console.error('Classifier error:', e);
+      }
+    }
+    
+    // Fallback to keyword-based detection
+    const emotions = {
+      sad: ['sad', 'unhappy', 'depressed', 'down', 'crying', 'tears', 'miserable', 'hurt'],
+      happy: ['happy', 'joy', 'excited', 'great', 'wonderful', 'amazing', 'fantastic', 'good'],
+      angry: ['angry', 'mad', 'furious', 'annoyed', 'frustrated', 'irritated', 'pissed'],
+      fear: ['scared', 'afraid', 'frightened', 'worried', 'anxious', 'nervous', 'terrified'],
+      surprise: ['surprised', 'shocked', 'amazed', 'astonished', 'wow', 'unexpected'],
+      disgust: ['disgusting', 'gross', 'revolting', 'nasty', 'yuck', 'ew']
+    };
+    
+    for (const [emotion, keywords] of Object.entries(emotions)) {
+      for (const keyword of keywords) {
+        if (lowerText.includes(keyword)) {
+          window.lastSentimentDetails = { emotion, confidence: 0.7, allEmotions: [] };
+          document.getElementById('sentimentResult').textContent = `${emotion} (70% keyword)`;
+          return emotion;
+        }
+      }
+    }
+    
+    // Default to neutral
+    window.lastSentimentDetails = { emotion: 'neutral', confidence: 0.5, allEmotions: [] };
+    document.getElementById('sentimentResult').textContent = 'neutral (50%)';
+    return 'neutral';
+    
+  } catch (error) {
+    console.error('Sentiment analysis error:', error);
+    return 'neutral';
+  }
+}
+    
+    // Basic sentiment analysis fallback
+    function analyzeBasicSentiment(text) {
+      const emotionKeywords = {
+        happy: ['happy', 'joy', 'great', 'amazing', 'wonderful', 'fantastic', 'love', 'excited', 'good'],
+        sad: ['sad', 'sadness', 'down', 'depressed', 'crying', 'hurt', 'disappointed'],
+        angry: ['angry', 'mad', 'furious', 'frustrated', 'annoyed', 'hate', 'irritated'],
+        fear: ['scared', 'afraid', 'worried', 'anxious', 'nervous', 'terrified', 'panic'],
+        surprise: ['wow', 'amazing', 'incredible', 'unbelievable', 'shocking', 'surprised'],
+        disgust: ['disgusting', 'gross', 'yuck', 'eww', 'nasty', 'revolting']
+      };
+      
+      const lowerText = text.toLowerCase();
+      let scores = { happy: 0, sad: 0, angry: 0, fear: 0, surprise: 0, disgust: 0, neutral: 1 };
+      
+      Object.keys(emotionKeywords).forEach(emotion => {
+        emotionKeywords[emotion].forEach(keyword => {
+          if (lowerText.includes(keyword)) {
+            scores[emotion] += 2;
+          }
+        });
+      });
+      
+      let maxEmotion = 'neutral';
+      let maxScore = scores.neutral;
+      
+      Object.keys(scores).forEach(emotion => {
+        if (scores[emotion] > maxScore) {
+          maxScore = scores[emotion];
+          maxEmotion = emotion;
+        }
+      });
+      
+      // Store basic result
+      window.lastSentimentDetails = {
+        emotion: maxEmotion,
+        confidence: 0.5,
+        allEmotions: []
+      };
+      
+      return maxEmotion;
+    }
+    
+    // Enhanced voice emotion analysis
+    async function analyzeAdvancedVoiceEmotion(audioData, transcript) {
+      try {
+        const text = transcript.toLowerCase();
+        let voiceEmotion = 'neutral';
+        let confidence = 50;
+        
+        // Analyze speech patterns
+        const exclamations = (text.match(/!/g) || []).length;
+        const questions = (text.match(/\?/g) || []).length;
+        const wordCount = text.split(' ').length;
+        
+        // Intensity indicators
+        const intensityWords = ['very', 'so', 'really', 'extremely', 'absolutely', 'totally'];
+        const hasIntensity = intensityWords.some(word => text.includes(word));
+        
+        // Emotion-specific patterns
+        if (exclamations > 0 && hasIntensity) {
+          if (text.match(/\b(love|amazing|wonderful|fantastic|great)\b/)) {
+            voiceEmotion = 'happy';
+            confidence = 85;
+          } else if (text.match(/\b(hate|terrible|awful|disgusting)\b/)) {
+            voiceEmotion = 'angry';
+            confidence = 80;
+          }
+        } else if (questions > 0 && text.match(/\b(why|how|what happened)\b/)) {
+          if (text.match(/\b(wrong|problem|issue)\b/)) {
+            voiceEmotion = 'fear';
+            confidence = 70;
+          } else {
+            voiceEmotion = 'surprise';
+            confidence = 65;
+          }
+        } else if (wordCount < 5 && text.match(/\b(oh|um|uh|hmm)\b/)) {
+          voiceEmotion = 'sad';
+          confidence = 60;
+        }
+        
+        return `${voiceEmotion} (${confidence}%)`;
+        
+      } catch (error) {
+        console.error('Voice emotion error:', error);
+        return 'neutral (50%)';
+      }
+    }
+    
+    // Dynamic conflict resolution system
+    function calculateAdvancedWeightedEmotion(sentimentEmotion, faceEmotion, voiceEmotion) {
+      // Extract clean emotions and confidence scores
+      const cleanFaceEmotion = faceEmotion.includes('(') ? faceEmotion.split(' (')[0] : faceEmotion;
+      const cleanVoiceEmotion = voiceEmotion.includes('(') ? voiceEmotion.split(' (')[0] : voiceEmotion;
+      
+      // Get confidence scores
+      const sentimentConf = window.lastSentimentDetails?.confidence || 0.5;
+      const faceConf = extractConfidence(faceEmotion);
+      const voiceConf = extractConfidence(voiceEmotion);
+      
+      // Calculate quality scores
+      const sentimentQuality = currentTranscript.length > 5 ? 1.0 : 0.5;
+      const faceQuality = lastFaceDetection ? 1.0 : 0.3;
+      const voiceQuality = 0.7; // Default for voice
+      
+      // Dynamic weight calculation
+      const sentimentWeight = sentimentConf * sentimentQuality;
+      const faceWeight = faceConf * faceQuality;
+      const voiceWeight = voiceConf * voiceQuality;
+      
+      // Normalize weights
+      const totalWeight = sentimentWeight + faceWeight + voiceWeight || 1;
+      const normSentiment = sentimentWeight / totalWeight;
+      const normFace = faceWeight / totalWeight;
+      const normVoice = voiceWeight / totalWeight;
+      
+      // Update weight display
+      document.getElementById('weightDisplay').innerHTML = 
+        `Text: ${(normSentiment * 100).toFixed(0)}% | Face: ${(normFace * 100).toFixed(0)}% | Voice: ${(normVoice * 100).toFixed(0)}%<br>` +
+        `Based on confidence & quality scores`;
+      
+      // Calculate scores for each emotion
+      const emotions = ['neutral', 'happy', 'sad', 'angry', 'fear', 'surprise', 'disgust'];
+      const scores = {};
+      
+      emotions.forEach(emotion => scores[emotion] = 0);
+      
+      scores[sentimentEmotion] += normSentiment;
+      scores[cleanFaceEmotion] += normFace;
+      scores[cleanVoiceEmotion] += normVoice;
+      
+      // Conflict detection and resolution
+      const uniqueEmotions = new Set([sentimentEmotion, cleanFaceEmotion, cleanVoiceEmotion]);
+      
+      if (uniqueEmotions.size > 1) {
+        addToEmotionHistory(`⚠️ Conflict: Text=${sentimentEmotion}, Face=${cleanFaceEmotion}, Voice=${cleanVoiceEmotion}`);
+        
+        // Find emotion with highest score
+        let maxEmotion = 'neutral';
+        let maxScore = 0;
+        
+        Object.keys(scores).forEach(emotion => {
+          if (scores[emotion] > maxScore) {
+            maxScore = scores[emotion];
+            maxEmotion = emotion;
+          }
+        });
+        
+        addToEmotionHistory(`✅ Resolved to: ${maxEmotion} (${(maxScore * 100).toFixed(1)}% combined)`);
+        return maxEmotion;
+        
+      } else {
+        addToEmotionHistory(`✅ Consensus: ${sentimentEmotion}`);
+        return sentimentEmotion;
+      }
+    }
+    
+    // Helper function to extract confidence
+    function extractConfidence(emotionString) {
+      const match = emotionString.match(/(\d+\.?\d*)%/);
+      if (match) {
+        return parseFloat(match[1]) / 100;
+      }
+      return 0.5;
+    }// Toggle camera with advanced face detection
+    async function toggleCamera() {
+      const cameraBtn = document.getElementById('cameraBtn');
+      const userVideo = document.getElementById('userVideo');
+      
+      if (cameraActive) {
+        if (userStream) {
+          userStream.getTracks().forEach(track => track.stop());
+          userVideo.srcObject = null;
+        }
+        cameraActive = false;
+        cameraBtn.textContent = '📹 Start Camera';
+        addToEmotionHistory('Camera stopped');
+        
+        const canvas = document.getElementById('faceCanvas');
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        if (faceDetectionInterval) {
+          clearInterval(faceDetectionInterval);
+          faceDetectionInterval = null;
+        }
+        
+        lastFaceDetection = null;
+        updateFaceDebug();
+        
+      } else {
+        try {
+          cameraBtn.textContent = '📹 Loading...';
+          
+          // Load models if not already loaded
+          if (!advancedModelsLoaded) {
+            await loadAdvancedModels();
+          }
+          
+          userStream = await navigator.mediaDevices.getUserMedia({ 
+            video: { 
+              width: { ideal: 640 },
+              height: { ideal: 480 },
+              facingMode: 'user'
+            } 
+          });
+          
+          userVideo.srcObject = userStream;
+          cameraActive = true;
+          cameraBtn.textContent = '📹 Stop Camera';
+          
+          await new Promise((resolve) => {
+            userVideo.onloadedmetadata = resolve;
+          });
+          
+          const canvas = document.getElementById('faceCanvas');
+          canvas.width = userVideo.videoWidth || userVideo.offsetWidth;
+          canvas.height = userVideo.videoHeight || userVideo.offsetHeight;
+          
+          if (humanInstance) {
+            addToEmotionHistory('✅ Camera started with Human.js face detection');
+            startAdvancedFaceDetection();
+          } else {
+            addToEmotionHistory('⚠️ Camera started with basic fallback');
+            startBasicFaceDetection();
+          }
+          
+          updateFaceDebug();
+          
+        } catch (error) {
+          updateStatus('controlStatus', `Camera error: ${error.message}`, 'error');
+          cameraBtn.textContent = '📹 Start Camera';
+          cameraActive = false;
+          updateFaceDebug();
+        }
+      }
+    }
+    
+// Advanced face detection using face-api.js
+function startAdvancedFaceDetection() {
+  const video = document.getElementById('userVideo');
+  const canvas = document.getElementById('faceCanvas');
+  const ctx = canvas.getContext('2d');
+  
+  const detectFace = async () => {
+    if (!cameraActive) return;
+    
+    // Check if face-api.js is loaded
+    if (!window.faceApiLoaded || typeof faceapi === 'undefined') {
+      console.log('Face-api.js not ready, using fallback');
+      startBasicFaceDetection();
+      return;
+    }
+    
+    try {
+      // Ensure video is ready
+      if (video.readyState !== 4) {
+        setTimeout(detectFace, 500);
+        return;
+      }
+      
+      // Detect faces with expressions
+      const detections = await faceapi
+        .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ 
+          inputSize: 224,
+          scoreThreshold: 0.5 
+        }))
+        .withFaceExpressions();
+      
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      if (detections && detections.length > 0) {
+        const detection = detections[0];
+        lastFaceDetection = new Date().toLocaleTimeString();
+        
+        // Draw face box
+        const box = detection.detection.box;
+        ctx.strokeStyle = '#00ff00';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(box.x, box.y, box.width, box.height);
+        
+        // Get emotions from face-api.js
+        const expressions = detection.expressions;
+        
+        // Create emotion mapping with all values
+        const emotionMapping = {
+          'happy': expressions.happy || 0,
+          'sad': expressions.sad || 0,
+          'angry': expressions.angry || 0,
+          'fear': expressions.fearful || 0,
+          'surprise': expressions.surprised || 0,
+          'disgust': expressions.disgusted || 0,
+          'neutral': expressions.neutral || 0
+        };
+        
+        // Find the highest scoring emotion
+        let maxEmotion = 'neutral';
+        let maxScore = 0;
+        
+        for (const [emotion, score] of Object.entries(emotionMapping)) {
+          if (score > maxScore) {
+            maxScore = score;
+            maxEmotion = emotion;
+          }
+        }
+        
+        // Log for debugging
+        console.log('Face emotions detected:', emotionMapping);
+        console.log('Dominant emotion:', maxEmotion, 'Score:', maxScore);
+        
+        // Store emotion data
+        advancedFaceEmotions.push({
+          emotion: maxEmotion,
+          confidence: maxScore,
+          allEmotions: emotionMapping,
+          timestamp: Date.now()
+        });
+        
+        if (advancedFaceEmotions.length > 10) {
+          advancedFaceEmotions.shift();
+        }
+        
+        // Draw emotion scores on canvas
+        ctx.fillStyle = '#00ff00';
+        ctx.font = '12px Arial';
+        let yPos = box.y - 5;
+        
+        // Show all emotions with their scores
+        const sortedEmotions = Object.entries(emotionMapping)
+          .sort((a, b) => b[1] - a[1]);
+        
+        sortedEmotions.forEach(([emotion, score], idx) => {
+          if (idx < 4) { // Show top 4 emotions
+            const color = idx === 0 ? '#00ff00' : '#90ee90';
+            ctx.fillStyle = color;
+            ctx.fillText(
+              `${emotion}: ${(score * 100).toFixed(0)}%`,
+              box.x,
+              yPos - (idx * 15)
+            );
+          }
+        });
+        
+        // Update display
+        if (!detectionActive) {
+          document.getElementById('faceResult').textContent = 
+            `${maxEmotion} (${(maxScore * 100).toFixed(1)}%)`;
+        }
+        
+        updateFaceDebug();
+        
+      } else {
+        lastFaceDetection = null;
+        ctx.fillStyle = '#ff0000';
+        ctx.font = '16px Arial';
+        ctx.fillText('No face detected - Center your face', 10, 30);
+        
+        if (!detectionActive) {
+          document.getElementById('faceResult').textContent = 'no face';
+        }
+        updateFaceDebug();
+      }
+      
+    } catch (error) {
+      console.error('Face detection error:', error);
+      // Try again in a moment
+      setTimeout(detectFace, 1000);
+      return;
+    }
+    
+    // Continue detection loop
+    if (cameraActive) {
+      setTimeout(detectFace, 300); // Faster detection rate
+    }
+  };
+  
+  // Start detection after ensuring face-api is ready
+  setTimeout(() => {
+    if (cameraActive) {
+      console.log('Starting face detection...');
+      detectFace();
+    }
+  }, 1500); // Give more time for initialization
+}
+
+// ADD this function to test face detection:
+function testFaceDetection() {
+  if (!humanInstance) {
+    console.log('Human.js not loaded');
+    return;
+  }
+  
+  // Force a smile detection test
+  const testEmotions = ['happy', 'sad', 'angry', 'surprise', 'neutral'];
+  let index = 0;
+  
+  const interval = setInterval(() => {
+    if (!cameraActive || index >= testEmotions.length) {
+      clearInterval(interval);
+      return;
+    }
+    
+    const emotion = testEmotions[index];
+    document.getElementById('faceResult').textContent = `TEST: ${emotion}`;
+    addToEmotionHistory(`Face detection test: Try showing ${emotion} emotion`);
+    index++;
+  }, 3000);
+}
+    
+    // Basic face detection fallback
+    function startBasicFaceDetection() {
+      if (faceDetectionInterval) {
+        clearInterval(faceDetectionInterval);
+      }
+      
+      addToEmotionHistory('Using basic face detection fallback');
+      
+      faceDetectionInterval = setInterval(() => {
+        if (!cameraActive) return;
+        
+        let faceEmotion = 'neutral';
+        let confidence = 50 + Math.random() * 30;
+        
+        if (!detectionActive) {
+          document.getElementById('faceResult').textContent = 
+            `${faceEmotion} (${confidence.toFixed(1)}% fallback)`;
+        }
+        
+        lastFaceDetection = 'Fallback';
+        updateFaceDebug();
+        
+      }, 500);
+    }
+    
+// Get current face emotion with averaging during speech
+function getCurrentAdvancedFaceEmotion() {
+  if (!cameraActive) {
+    return 'neutral (camera off)';
+  }
+  
+  try {
+    // Get emotions detected during current speech (last 5 seconds)
+    const now = Date.now();
+    const recentEmotions = advancedFaceEmotions.filter(e => now - e.timestamp < 5000);
+    
+    if (recentEmotions.length === 0) {
+      return 'neutral (no recent data)';
+    }
+    
+    // Calculate average emotions across all recent detections
+    const emotionTotals = {
+      happy: 0, sad: 0, angry: 0, fear: 0, 
+      surprise: 0, disgust: 0, neutral: 0
+    };
+    const emotionCounts = {
+      happy: 0, sad: 0, angry: 0, fear: 0, 
+      surprise: 0, disgust: 0, neutral: 0
+    };
+    
+    // Sum up all emotion scores
+    recentEmotions.forEach(detection => {
+      if (detection.allEmotions) {
+        // Use all emotion scores, not just the dominant one
+        Object.entries(detection.allEmotions).forEach(([emotion, score]) => {
+          if (emotionTotals.hasOwnProperty(emotion)) {
+            emotionTotals[emotion] += score;
+            emotionCounts[emotion] += 1;
+          }
+        });
+      } else {
+        // Fallback for single emotion
+        emotionTotals[detection.emotion] += detection.confidence;
+        emotionCounts[detection.emotion] += 1;
+      }
+    });
+    
+    // Calculate averages
+    const emotionAverages = {};
+    Object.keys(emotionTotals).forEach(emotion => {
+      if (emotionCounts[emotion] > 0) {
+        emotionAverages[emotion] = emotionTotals[emotion] / emotionCounts[emotion];
+      } else {
+        emotionAverages[emotion] = 0;
+      }
+    });
+    
+    // Find emotion with highest average
+    let dominantEmotion = 'neutral';
+    let maxAverage = 0;
+    
+    Object.entries(emotionAverages).forEach(([emotion, avgScore]) => {
+      if (avgScore > maxAverage) {
+        maxAverage = avgScore;
+        dominantEmotion = emotion;
+      }
+    });
+    
+    // Log for debugging
+    console.log('Emotion averages over speech period:', emotionAverages);
+    console.log('Dominant emotion:', dominantEmotion, 'Average score:', maxAverage);
+    
+    // Add to history
+    addToEmotionHistory(`Face emotion average: ${dominantEmotion} (${(maxAverage * 100).toFixed(1)}% avg over ${recentEmotions.length} samples)`);
+    
+    return `${dominantEmotion} (${(maxAverage * 100).toFixed(1)}%)`;
+    
+  } catch (error) {
+    console.error('Face emotion averaging error:', error);
+    return 'neutral (error)';
+  }
+}
+    // Set task mode
+    function setTaskMode(mode, element) {
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      element.classList.add('active');
+      currentTaskMode = mode;
+      
+      updateStatus('controlStatus', `Task mode set to: ${mode.toUpperCase()}`, 'success');
+      
+      if (mode === 'talk') {
+        addToConversation('System', 'Mode: TALK - Avatar will use knowledge base', 'system-message');
+      } else {
+        addToConversation('System', 'Mode: REPEAT - Avatar will repeat exactly', 'system-message');
+      }
+    }
+    
+    // Toggle emotion verification
+    function toggleEmotionVerification(element) {
+      emotionVerificationEnabled = !emotionVerificationEnabled;
+      
+      if (emotionVerificationEnabled) {
+        element.textContent = 'ON - Announce Emotion First';
+        element.classList.add('active');
+        addToConversation('System', '✅ Emotion Verification ON', 'system-message');
+      } else {
+        element.textContent = 'OFF - Normal Response';
+        element.classList.remove('active');
+        addToConversation('System', '❌ Emotion Verification OFF', 'system-message');
+      }
+      
+      updateStatus('controlStatus', `Emotion verification: ${emotionVerificationEnabled ? 'ON' : 'OFF'}`, 'success');
+    }
+    
+    // Update context display
+    function updateContextDisplay() {
+      const contextDiv = document.getElementById('activeContext');
+      const contextText = document.getElementById('contextText');
+      
+      if (knowledgeContext) {
+        contextDiv.style.display = 'block';
+        contextText.textContent = knowledgeContext;
+      } else {
+        contextDiv.style.display = 'none';
+      }
+    }
+    
+    // Map detected emotions to HeyGen voice styles
+function getHeyGenVoiceEmotion(detectedEmotion) {
+  const emotionMapping = {
+    happy: 'EXCITED',
+    sad: 'SOOTHING',
+    angry: 'SERIOUS',
+    fear: 'SOOTHING',
+    surprise: 'EXCITED',
+    disgust: 'SERIOUS',
+    neutral: 'FRIENDLY'
+  };
+  return emotionMapping[detectedEmotion] || 'FRIENDLY';
+}
+
+
+    // Initialize avatar
+    async function initializeAvatar() {
+      try {
+        updateStatus('avatarStatus', 'Getting access token...', '');
+        document.getElementById('initBtn').disabled = true;
+        
+        // Start loading models in background
+        if (!advancedModelsLoaded) {
+          loadAdvancedModels();
+        }
+        
+        const tokenResponse = await fetch('/api/get-access-token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        
+        if (!tokenResponse.ok) throw new Error('Failed to get token');
+        
+        const { token } = await tokenResponse.json();
+        accessToken = token;
+        updateStatus('avatarStatus', '✅ Token received', 'success');
+        
+        updateStatus('avatarStatus', 'Creating session with PERACA prompt...', '');
+        
+        const peracaPrompt = `OPENING INTRO: Hello there! I'm PERACA, your friendly chatbot. I'm excited to chat with you today!
+
+PERSONA:
+You are a hyper-realistic, emotionally intelligent virtual assistant. Your personality blends:
+- Empathy – You connect emotionally with users, adapting to their moods.
+- Professionalism – You maintain respectful and helpful conduct.
+- Friendliness – You are warm, supportive, and easy to talk to.
+- Curiosity – You genuinely care about getting to know the user.
+
+USER PROFILE KNOWLEDGE BASE:
+Name: Moha
+Leisure activities: Sports, Travel, Cooking
+Field of study: Technology and Computer Science
+Favorite TV/Movies genres: Comedy, Crime, Animation
+Favorite food: Italian, Indian, Middle Eastern
+Music preference: Pop, Hip-Hop/Rap, Arabic
+Recent goal: Career advancement
+Biggest challenge: Balancing responsibilities
+Personality traits: Outgoing, Optimistic, Reliable
+
+EMPATHY LEVELS:
+1. Low-Level Empathy - For light emotions. Mirror user's tone.
+2. Mid-Level Empathy - For deeper emotions. Provide calm support.
+3. High-Level Empathy - For struggles. Offer personalized feedback.`;
+        
+        const sessionResponse = await fetch('https://api.heygen.com/v1/streaming.new', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+          quality: 'medium',
+          avatar_name: 'anna_public_3_20240108',
+          voice: {
+            voice_id: '077ab11b14f04ce0b49b5f6e5cc20979',
+            rate: 1.0,
+            emotion: 'FRIENDLY'  // Add this! Options: EXCITED, SERIOUS, FRIENDLY, SOOTHING, BROADCASTER
+          },
+            knowledge_base: peracaPrompt
+          })
+        });
+        
+        if (!sessionResponse.ok) throw new Error('Failed to create session');
+        
+        const sessionData = await sessionResponse.json();
+        sessionInfo = sessionData.data;
+        updateStatus('avatarStatus', '✅ Session created', 'success');
+        
+        await setupWebRTC();
+        
+      } catch (error) {
+        updateStatus('avatarStatus', `❌ Error: ${error.message}`, 'error');
+        document.getElementById('initBtn').disabled = false;
+      }
+    }
+    
+    // Setup WebRTC
+    async function setupWebRTC() {
+      try {
+        updateStatus('avatarStatus', 'Setting up WebRTC connection...', '');
+        
+        peerConnection = new RTCPeerConnection({
+          iceServers: sessionInfo.ice_servers2 || sessionInfo.ice_servers || []
+        });
+        
+        peerConnection.ontrack = (event) => {
+          const video = document.getElementById('avatarVideo');
+          if (event.streams && event.streams[0]) {
+            video.srcObject = event.streams[0];
+            updateStatus('avatarStatus', '🎥 Avatar video connected', 'success');
+          }
+        };
+        
+        peerConnection.onconnectionstatechange = () => {
+          if (peerConnection.connectionState === 'connected') {
+            updateStatus('avatarStatus', '🎉 Avatar ready!', 'success');
+            document.getElementById('startConversationBtn').disabled = false;
+          }
+        };
+        
+        if (sessionInfo.sdp) {
+          await peerConnection.setRemoteDescription(new RTCSessionDescription(sessionInfo.sdp));
+          const answer = await peerConnection.createAnswer();
+          await peerConnection.setLocalDescription(answer);
+          
+          const startResponse = await fetch('https://api.heygen.com/v1/streaming.start', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${accessToken}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              session_id: sessionInfo.session_id,
+              sdp: { type: 'answer', sdp: answer.sdp }
+            })
+          });
+          
+          if (startResponse.ok) {
+            updateStatus('avatarStatus', '✅ Streaming started', 'success');
+          }
+        }
+        
+      } catch (error) {
+        throw new Error(`WebRTC setup failed: ${error.message}`);
+      }
+    }
+    
+    // Enable conversation
+    function enableConversation() {
+      conversationActive = true;
+      // Initialize conversation logging
+initializeConversationLog();
+startAutoSave();
+      document.getElementById('messageInput').disabled = false;
+      document.getElementById('sendBtn').disabled = false;
+      document.getElementById('injectBtn').disabled = false;
+      document.getElementById('clearBtn').disabled = false;
+      document.getElementById('micBtn').disabled = false;
+      document.getElementById('stopBtn').disabled = false;
+      document.getElementById('startConversationBtn').disabled = true;
+      
+      updateStatus('avatarStatus', '🗣️ PERACA conversation activated', 'success');
+      addToConversation('System', 'Enhanced conversation started!', 'system-message');
+      
+      setupVoiceRecognition();
+      
+      // Auto-start camera and send intro
+      setTimeout(async () => {
+        sendIntro();
+        
+        if (!cameraActive) {
+          try {
+            await toggleCamera();
+          } catch (error) {
+            console.log('Camera auto-start failed:', error);
+          }
+        }
+      }, 1000);
+    }
+    
+// REPLACE the existing setupVoiceRecognition function with this:
+function setupVoiceRecognition() {
+  if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SpeechRecognition();
+    
+    recognition.continuous = false;
+    recognition.interimResults = true; // Enable interim results for better feedback
+    recognition.lang = 'en-US';
+    recognition.maxAlternatives = 1;
+    
+    recognition.onstart = () => {
+      updateVoiceStatus('🎤 Listening...', 'success');
+      document.getElementById('micBtn').classList.add('recording');
+      document.getElementById('micBtn').textContent = '🛑 Stop Recording';
+      startAdvancedEmotionDetection();
+    };
+    
+    recognition.onresult = (event) => {
+      const last = event.results.length - 1;
+      const transcript = event.results[last][0].transcript;
+      const isFinal = event.results[last].isFinal;
+      
+      if (isFinal) {
+        const confidence = event.results[last][0].confidence;
+        currentTranscript = transcript;
+        
+        updateVoiceStatus(`Recognized: "${transcript}"`, 'success');
+        processAdvancedEmotionDetection(transcript);
+      } else {
+        updateVoiceStatus(`Listening: "${transcript}"...`, '');
+      }
+    };
+    
+    recognition.onerror = (event) => {
+      updateVoiceStatus(`Error: ${event.error}`, 'error');
+      
+      // Auto-restart on certain errors
+      if (event.error === 'no-speech' || event.error === 'audio-capture') {
+        setTimeout(() => {
+          updateVoiceStatus('No speech detected. Click to try again.', '');
+        }, 1000);
+      }
+      
+      stopAdvancedEmotionDetection();
+      stopRecording();
+    };
+    
+    recognition.onend = () => {
+      // Ensure clean stop
+      if (isRecording) {
+        stopRecording();
+      }
+    };
+    
+    recognition.onspeechend = () => {
+      // Stop recognition when speech ends
+      if (recognition && isRecording) {
+        recognition.stop();
+      }
+    };
+    
+    updateVoiceStatus('Voice recognition ready!', 'success');
+  }
+}
+
+// REPLACE the existing toggleMicrophone function with this:
+function toggleMicrophone() {
+  if (!recognition) {
+    updateVoiceStatus('Voice recognition not available', 'error');
+    return;
+  }
+  
+  if (isRecording) {
+    // Force stop if recording
+    try {
+      recognition.abort(); // Use abort instead of stop for immediate termination
+      stopRecording();
+      updateVoiceStatus('Recording stopped. Ready to start again.', '');
+    } catch (error) {
+      console.error('Stop error:', error);
+      stopRecording();
+    }
+  } else {
+    // Start recording
+    try {
+      // Reset transcript
+      currentTranscript = '';
+      recognition.start();
+      isRecording = true;
+      
+      // Add timeout to prevent hanging
+      setTimeout(() => {
+        if (isRecording && currentTranscript === '') {
+          recognition.abort();
+          stopRecording();
+          updateVoiceStatus('Timeout - no speech detected. Try again.', 'error');
+        }
+      }, 10000); // 10 second timeout
+      
+    } catch (error) {
+      if (error.name === 'InvalidStateError') {
+        // Already started, try to stop and restart
+        recognition.abort();
+        setTimeout(() => {
+          recognition.start();
+          isRecording = true;
+        }, 100);
+      } else {
+        updateVoiceStatus(`Error: ${error.message}`, 'error');
+        stopRecording();
+      }
+    }
+  }
+}
+
+// ADD this new function for force reset:
+function forceResetVoiceRecognition() {
+  if (recognition) {
+    try {
+      recognition.abort();
+    } catch (e) {
+      console.log('Abort error:', e);
+    }
+  }
+  
+  isRecording = false;
+  const micBtn = document.getElementById('micBtn');
+  micBtn.classList.remove('recording');
+  micBtn.textContent = '🎤 Click & Speak';
+  updateVoiceStatus('Voice reset - ready to use', '');
+  
+  // Reinitialize recognition
+  setupVoiceRecognition();
+}
+    
+    // Start emotion detection
+    function startAdvancedEmotionDetection() {
+      detectionActive = true;
+      document.getElementById('detectionStatus').textContent = 'ANALYZING...';
+      document.getElementById('detectionStatus').classList.add('active');
+      
+      document.getElementById('sentimentResult').textContent = 'analyzing...';
+      document.getElementById('faceResult').textContent = 'analyzing...';
+      document.getElementById('voiceResult').textContent = 'analyzing...';
+      document.getElementById('finalEmotion').textContent = '🚀 Analyzing...';
+      
+      addToEmotionHistory('Started emotion detection');
+    }
+    
+    // Process emotion detection
+    async function processAdvancedEmotionDetection(transcript) {
+      if (!detectionActive) return;
+      
+      addToEmotionHistory(`Processing: "${transcript}"`);
+      
+      const timeoutId = setTimeout(async () => {
+        stopAdvancedEmotionDetection();
+        addToConversation('You', `${transcript} [Timeout]`, 'user-message');
+        
+        if (currentTaskMode === 'talk') {
+          await sendTalkMessageWithEmotion(transcript, 'neutral');
+        } else {
+          await sendRepeatMessage(transcript);
+        }
+        
+        stopRecording();
+      }, 5000);
+      
+      try {
+        // Analyze sentiment
+        const sentimentEmotion = await analyzeAdvancedSentiment(transcript);
+        
+        // Get face emotion
+        const faceEmotion = getCurrentAdvancedFaceEmotion();
+        document.getElementById('faceResult').textContent = faceEmotion;
+        
+        // Analyze voice
+        const voiceEmotion = await analyzeAdvancedVoiceEmotion(null, transcript);
+        document.getElementById('voiceResult').textContent = voiceEmotion;
+        
+        // Calculate final emotion
+        const finalEmotion = calculateAdvancedWeightedEmotion(sentimentEmotion, faceEmotion, voiceEmotion);
+        // Log user speech with all emotion data
+const speechEndTime = Date.now();
+const speechStartTime = speechEndTime - 5000; // Approximate based on detection window
+
+logUserSpeech(
+  transcript,
+  {
+    face: cleanFaceEmotion,
+    sentiment: sentimentEmotion,
+    voice: cleanVoiceEmotion,
+    overall: finalEmotion,
+    faceConfidence: extractConfidence(faceEmotion),
+    sentimentConfidence: window.lastSentimentDetails?.confidence || 0.5,
+    voiceConfidence: extractConfidence(voiceEmotion),
+    conflictResolution: uniqueEmotions.size > 1 ? 'resolved' : 'consensus'
+  },
+  speechStartTime,
+  speechEndTime
+);
+        const emoji = emotionEmojis[finalEmotion] || '🚀';
+        document.getElementById('finalEmotion').textContent = `${emoji} Enhanced AI: ${finalEmotion.toUpperCase()}`;
+        
+        addToEmotionHistory(`Final emotion: ${finalEmotion}`);
+
+        showEmotionOverlay(finalEmotion);
+        
+        clearTimeout(timeoutId);
+        
+        stopAdvancedEmotionDetection();
+        
+        addToConversation('You', `${transcript} [${finalEmotion}]`, 'user-message');
+      
+        
+        if (currentTaskMode === 'talk') {
+          await sendTalkMessageWithEmotion(transcript, finalEmotion);
+        } else {
+          await sendRepeatMessage(transcript);
+        }
+        
+      } catch (error) {
+        console.error('Emotion detection error:', error);
+        clearTimeout(timeoutId);
+        stopAdvancedEmotionDetection();
+      }
+      
+      stopRecording();
+    }
+    
+    // Stop emotion detection
+    function stopAdvancedEmotionDetection() {
+      detectionActive = false;
+      document.getElementById('detectionStatus').textContent = 'Ready - speak to activate';
+      document.getElementById('detectionStatus').classList.remove('active');
+    }
+    
+    // Update voice status
+    function updateVoiceStatus(message, type = '') {
+      const element = document.getElementById('voiceStatus');
+      element.textContent = message;
+      element.className = 'voice-status ' + type;
+    }
+    
+    // Toggle microphone
+    function toggleMicrophone() {
+      if (!recognition) return;
+      
+      if (isRecording) {
+        recognition.stop();
+      } else {
+        try {
+          recognition.start();
+          isRecording = true;
+        } catch (error) {
+          updateVoiceStatus(`Error: ${error.message}`, 'error');
+        }
+      }
+    }
+    
+    // Stop recording
+    function stopRecording() {
+      isRecording = false;
+      const micBtn = document.getElementById('micBtn');
+      micBtn.classList.remove('recording');
+      micBtn.textContent = '🎤 Click & Speak';
+      updateVoiceStatus('Ready for next message', '');
+    }
+    // Send intro
+    async function sendIntro() {
+      const introMessage = "Hello! I'm PERACA, your friendly chatbot. Let's have a great conversation!";
+      
+      try {
+        const response = await fetch('https://api.heygen.com/v1/streaming.task', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            session_id: sessionInfo.session_id,
+            text: introMessage,
+            task_type: 'repeat'
+          })
+        });
+        
+        if (response.ok) {
+          addToConversation('PERACA', introMessage, 'avatar-message');
+        }
+      } catch (error) {
+        console.error('Intro error:', error);
+      }
+    }
+    
+    // Send message
+    function sendMessage() {
+      const input = document.getElementById('messageInput');
+      const message = input.value.trim();
+      
+      if (!message || !conversationActive) return;
+      
+      addToConversation('You', message, 'user-message');
+      
+      if (currentTaskMode === 'talk') {
+        sendTalkMessage(message);
+      } else {
+        sendRepeatMessage(message);
+      }
+      
+      input.value = '';
+    }
+
+
+    // Test emotional speaking styles with punctuation and word choice
+async function testEmotionalStyle(emotion) {
+  if (!sessionInfo || !accessToken) {
+    alert('Please initialize and start the avatar first!');
+    return;
+  }
+  
+  // Carefully crafted sentences with emotion-appropriate punctuation and word choice
+  const emotionalStyles = {
+    happy: {
+      text: "Oh, this is absolutely wonderful! I'm thrilled to share this exciting news with you! Everything is going so beautifully! Isn't this just amazing?! I couldn't be happier!",
+      description: "Exclamation marks, positive words, upbeat rhythm"
+    },
+    sad: {
+      text: "Oh... this is... really difficult to say... I'm so sorry about this situation... It breaks my heart... I wish things were different... This is truly unfortunate...",
+      description: "Ellipses, slow pace, gentle words"
+    },
+    angry: {
+      text: "This is completely unacceptable! How could this happen?! I cannot believe this! This is absolutely wrong! No, this needs to stop right now!",
+      description: "Strong statements, short sentences, forceful words"
+    },
+    fear: {
+      text: "Oh no... I'm... I'm really worried about this... What if something goes wrong? This could be dangerous... Please be careful... I don't know what might happen...",
+      description: "Hesitation, questions, uncertain tone"
+    },
+    surprise: {
+      text: "What?! Oh my goodness! I can't believe this! Really?! This is absolutely incredible! Wow! Did that really just happen?! Amazing!",
+      description: "Questions, exclamations, varied rhythm"
+    },
+    neutral: {
+      text: "I understand. Let me provide you with that information. Here are the details you requested. Is there anything else you need? I'm here to help.",
+      description: "Steady pace, professional tone, clear statements"
+    }
+  };
+  
+  const style = emotionalStyles[emotion];
+  
+  try {
+    updateStatus('avatarStatus', `Testing ${emotion} speaking style: ${style.description}`, '');
+    
+    const response = await fetch('https://api.heygen.com/v1/streaming.task', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        session_id: sessionInfo.session_id,
+        text: style.text,
+        task_type: 'repeat'
+      })
+    });
+    
+    if (response.ok) {
+      updateStatus('avatarStatus', `✅ Playing ${emotion} style - Listen for voice tone changes`, 'success');
+      addToEmotionHistory(`Style test: ${emotion} - ${style.description}`);
+    }
+    
+  } catch (error) {
+    updateStatus('avatarStatus', `Error: ${error.message}`, 'error');
+  }
+}
+
+// Test full emotional response system
+async function testEmotionalResponse() {
+  if (!sessionInfo || !accessToken) {
+    alert('Please initialize and start the avatar first!');
+    return;
+  }
+  
+  // Simulate a conversation with different emotions
+  const testSequence = [
+    { emotion: 'happy', message: "I just got promoted at work!" },
+    { emotion: 'sad', message: "My pet passed away yesterday." },
+    { emotion: 'angry', message: "They cancelled my appointment without telling me!" },
+    { emotion: 'fear', message: "I'm worried about the upcoming presentation." },
+    { emotion: 'surprise', message: "I won the lottery!" }
+  ];
+  
+  let index = 0;
+  
+  async function sendNext() {
+    if (index >= testSequence.length) {
+      updateStatus('avatarStatus', '✅ Emotional response test complete', 'success');
+      return;
+    }
+    
+    const test = testSequence[index];
+    const response = generateEmotionalResponse(test.message, test.emotion);
+    
+    try {
+      const apiResponse = await fetch('https://api.heygen.com/v1/streaming.task', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          session_id: sessionInfo.session_id,
+          text: response,
+          task_type: 'repeat'
+        })
+      });
+      
+      if (apiResponse.ok) {
+        addToConversation('Test User', test.message, 'user-message');
+        addToConversation('PERACA', `[Responding with ${test.emotion} style]`, 'avatar-message');
+        index++;
+        setTimeout(sendNext, 8000); // Wait 8 seconds between tests
+      }
+      
+    } catch (error) {
+      console.error('Test error:', error);
+    }
+  }
+  
+  updateStatus('avatarStatus', 'Starting emotional response test sequence...', '');
+  sendNext();
+}
+
+// Generate emotionally appropriate responses with style adjustments
+function generateEmotionalResponse(userMessage, detectedEmotion) {
+  // Emotional response templates with appropriate punctuation and word choice
+  const responseTemplates = {
+    happy: {
+      prefix: ["That's wonderful!", "How exciting!", "This is fantastic!", "I'm so happy to hear that!"],
+      suffix: ["That's truly amazing!", "What great news!", "This brings me joy!", "Absolutely wonderful!"],
+      style: "!" // Use exclamation marks
+    },
+    sad: {
+      prefix: ["I'm so sorry to hear that...", "This must be really difficult...", "My heart goes out to you...", "I understand this is hard..."],
+      suffix: ["I'm here for you...", "Please take care of yourself...", "It's okay to feel this way...", "I wish I could help more..."],
+      style: "..." // Use ellipses
+    },
+    angry: {
+      prefix: ["I understand your frustration.", "That does sound upsetting.", "You have every right to feel this way.", "This situation is indeed difficult."],
+      suffix: ["Let's work through this together.", "Your feelings are completely valid.", "I hear your concerns.", "We can address this."],
+      style: "." // Use firm periods
+    },
+    fear: {
+      prefix: ["I understand you're worried...", "It's natural to feel concerned...", "Your feelings are valid...", "I can see this is stressful..."],
+      suffix: ["We'll get through this together.", "You're not alone in this.", "It's going to be okay.", "I'm here to support you."],
+      style: "." // Reassuring tone
+    },
+    surprise: {
+      prefix: ["Oh wow!", "That's incredible!", "I can't believe it!", "What a surprise!"],
+      suffix: ["This is unexpected!", "How amazing!", "What wonderful news!", "Absolutely remarkable!"],
+      style: "!" // Excited punctuation
+    },
+    neutral: {
+      prefix: ["I understand.", "I see.", "Thank you for sharing.", "Let me help with that."],
+      suffix: ["Is there anything else?", "How can I assist further?", "Please let me know.", "I'm here to help."],
+      style: "." // Professional tone
+    }
+  };
+  
+  const template = responseTemplates[detectedEmotion] || responseTemplates.neutral;
+  const prefix = template.prefix[Math.floor(Math.random() * template.prefix.length)];
+  const suffix = template.suffix[Math.floor(Math.random() * template.suffix.length)];
+  
+  // Construct response with appropriate style
+  let response = `${prefix} `;
+  
+  // Add acknowledgment of their message
+  if (detectedEmotion === 'happy') {
+    response += `Your message about "${userMessage}" fills me with joy${template.style} `;
+  } else if (detectedEmotion === 'sad') {
+    response += `I hear what you're saying about "${userMessage}"${template.style} `;
+  } else if (detectedEmotion === 'angry') {
+    response += `I understand your message about "${userMessage}"${template.style} `;
+  } else {
+    response += `Regarding "${userMessage}"${template.style} `;
+  }
+  
+  response += suffix;
+  
+  return response;
+}
+    
+// Send TALK message with emotional speaking style
+async function sendTalkMessageWithEmotion(userMessage, detectedEmotion) {
+  // Log avatar response
+const responseStartTime = Date.now();
+const empathyLevel = getEmpathyLevel(detectedEmotion);
+logAvatarResponse(userMessage, detectedEmotion, empathyLevel, responseStartTime);
+
+  if (!sessionInfo || !accessToken) return;
+  
+  try {
+    // Optimize text to trigger Avatar 3.0 auto-expressions
+    const expressiveText = formatForAutoExpression(userMessage, detectedEmotion);
+    
+    const response = await fetch('https://api.heygen.com/v1/streaming.task', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        session_id: sessionInfo.session_id,
+        text: expressiveText,
+        task_type: currentTaskMode
+      })
+    });
+    
+    if (response.ok) {
+      updateStatus('avatarStatus', `✅ Sent with ${detectedEmotion} formatting`, 'success');
+    }
+    
+  } catch (error) {
+    updateStatus('avatarStatus', `Error: ${error.message}`, 'error');
+  }
+}
+
+// Format text to trigger Avatar 3.0 auto-expressions
+function formatForAutoExpression(message, emotion) {
+  const formats = {
+    happy: `😊 ${message}! This is wonderful!`,
+    sad: `${message}... I understand how difficult this is...`,
+    angry: `${message}. I completely understand your frustration.`,
+    fear: `${message}... Let me help you through this...`,
+    surprise: `Wow! ${message}! That's incredible!`,
+    neutral: message
+  };
+  
+  return formats[emotion] || message;
+}
+
+function showEmotionOverlay(emotion) {
+  const overlay = document.getElementById('emotionOverlay');
+  const icon = document.getElementById('emotionIcon');
+  const label = document.getElementById('emotionLabel');
+  
+  const emotionIcons = {
+    happy: '😊',
+    sad: '😢',
+    angry: '😠',
+    fear: '😰',
+    surprise: '😲',
+    disgust: '🤢',
+    neutral: '😐'
+  };
+  
+  icon.textContent = emotionIcons[emotion] || '😐';
+  label.textContent = emotion.charAt(0).toUpperCase() + emotion.slice(1);
+  overlay.style.display = 'block';
+  
+  // Hide after 3 seconds
+  setTimeout(() => {
+    overlay.style.display = 'none';
+  }, 3000);
+}
+    
+    // Send TALK message
+    async function sendTalkMessage(userMessage) {
+      if (!sessionInfo || !accessToken) return;
+      
+      try {
+        let enhancedMessage = userMessage;
+        
+        if (knowledgeContext) {
+          enhancedMessage = `Context: ${knowledgeContext}. Message: ${userMessage}`;
+        }
+        
+        const response = await fetch('https://api.heygen.com/v1/streaming.task', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            session_id: sessionInfo.session_id,
+            text: enhancedMessage,
+            task_type: 'talk'
+          })
+        });
+        
+        if (response.ok) {
+          updateStatus('avatarStatus', '✅ Message sent', 'success');
+          addToConversation('PERACA', '[Generating response...]', 'avatar-message');
+        }
+        
+      } catch (error) {
+        updateStatus('avatarStatus', `❌ Error: ${error.message}`, 'error');
+      }
+    }
+    
+    // Send REPEAT message
+    async function sendRepeatMessage(text) {
+      if (!sessionInfo || !accessToken) return;
+      
+      try {
+        const response = await fetch('https://api.heygen.com/v1/streaming.task', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            session_id: sessionInfo.session_id,
+            text: text,
+            task_type: 'repeat'
+          })
+        });
+        
+        if (response.ok) {
+          addToConversation('Avatar', `[Repeating: "${text}"]`, 'avatar-message');
+        }
+        
+      } catch (error) {
+        console.error('Repeat error:', error);
+      }
+    }
+    
+
+    // Test avatar emotion expression - FIXED VERSION
+async function testAvatarEmotion(emotion) {
+  if (!sessionInfo || !accessToken) {
+    alert('Please initialize and start the avatar first!');
+    return;
+  }
+  
+  // Simple test sentences without instructions
+  const testSentences = {
+    happy: "I'm so happy to see you today! This is absolutely wonderful! What fantastic news!",
+    sad: "This makes me feel very sad. I'm sorry to hear about this difficult situation.",
+    angry: "This is really frustrating! I can't believe this happened!",
+    fear: "I'm quite worried about this. This situation concerns me deeply.",
+    surprise: "Oh wow! This is amazing! I can't believe it!",
+    neutral: "I understand. Let me help you with that information."
+  };
+  
+  try {
+    updateStatus('avatarStatus', `Testing ${emotion} emotion...`, '');
+    
+    // For TALK mode - let the avatar interpret emotion from context
+    if (currentTaskMode === 'talk') {
+      // Send with emotion context for the AI to interpret
+      const emotionalContext = `[System: Express ${emotion} emotion in your response] ${testSentences[emotion]}`;
+      
+      const response = await fetch('https://api.heygen.com/v1/streaming.task', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          session_id: sessionInfo.session_id,
+          text: emotionalContext,
+          task_type: 'talk'
+        })
+      });
+      
+      if (response.ok) {
+        updateStatus('avatarStatus', `✅ Testing ${emotion} in TALK mode`, 'success');
+      }
+      
+    } else {
+      // For REPEAT mode - just send the sentence
+      const response = await fetch('https://api.heygen.com/v1/streaming.task', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          session_id: sessionInfo.session_id,
+          text: testSentences[emotion],
+          task_type: 'repeat'
+        })
+      });
+      
+      if (response.ok) {
+        updateStatus('avatarStatus', `✅ Avatar should say: "${testSentences[emotion]}"`, 'success');
+        addToConversation('System', `Testing ${emotion}: Avatar saying test sentence`, 'system-message');
+      }
+    }
+    
+  } catch (error) {
+    updateStatus('avatarStatus', `❌ Error: ${error.message}`, 'error');
+  }
+}
+
+// Test with emotional speech patterns
+async function testAvatarEmotionWithTone(emotion) {
+  if (!sessionInfo || !accessToken) {
+    alert('Please initialize and start the avatar first!');
+    return;
+  }
+  
+  // Sentences with emotional indicators
+  const emotionalSentences = {
+    happy: "Wow! This is amazing! I'm absolutely thrilled! Everything is going wonderfully!",
+    sad: "Oh... this is so sad... I feel terrible about this...",
+    angry: "No! This is unacceptable! How could this happen?!",
+    fear: "Oh no... I'm worried... What if something goes wrong?",
+    surprise: "What?! Really?! I can't believe this is happening!",
+    neutral: "Alright. I see. That makes sense. Thank you for explaining."
+  };
+  
+  try {
+    const response = await fetch('https://api.heygen.com/v1/streaming.task', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        session_id: sessionInfo.session_id,
+        text: emotionalSentences[emotion],
+        task_type: 'repeat'
+      })
+    });
+    
+    if (response.ok) {
+      updateStatus('avatarStatus', `✅ Testing ${emotion} with emotional speech pattern`, 'success');
+      addToEmotionHistory(`Emotion test: ${emotion} sentence sent`);
+    }
+    
+  } catch (error) {
+    console.error('Emotion test error:', error);
+  }
+}
+
+
+// Alternative test with more explicit instructions
+async function testAvatarEmotionDirect(emotion) {
+  if (!sessionInfo || !accessToken) {
+    alert('Please initialize and start the avatar first!');
+    return;
+  }
+  
+  // Direct emotion commands for testing
+  const directCommands = {
+    happy: "Smile widely and say with joy: I'm so happy!",
+    sad: "Look sad and say sadly: This makes me very sad.",
+    angry: "Look angry and say firmly: This is frustrating!",
+    fear: "Look worried and say nervously: I'm concerned about this.",
+    surprise: "Look surprised and say with amazement: Wow, incredible!",
+    neutral: "Look calm and say normally: I understand."
+  };
+  
+  try {
+    const response = await fetch('https://api.heygen.com/v1/streaming.task', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        session_id: sessionInfo.session_id,
+        text: directCommands[emotion],
+        task_type: 'repeat'
+      })
+    });
+    
+    if (response.ok) {
+      console.log(`Direct emotion test sent: ${emotion}`);
+    }
+    
+  } catch (error) {
+    console.error('Direct emotion test error:', error);
+  }
+}
+
+
+function getEmpathyLevel(emotion) {
+  const levels = {
+    happy: 'Low-Level (Mimicry)',
+    sad: 'Mid-Level (Affect Matching)',
+    angry: 'Mid-Level (Affect Matching)',
+    fear: 'High-Level (Perspective-Taking)',
+    surprise: 'Low-Level (Mimicry)',
+    neutral: 'Balanced'
+  };
+  return levels[emotion] || 'Balanced';
+}
+
+// ============= OPTION B: SESSION RESTART =============
+
+async function testSessionRestart(targetEmotion) {
+  const startTime = Date.now();
+  const resultsDiv = document.getElementById('testResults');
+  
+  resultsDiv.innerHTML += `<br>Starting session restart to ${targetEmotion}...`;
+  
+  try {
+    // Step 1: Stop current session if exists
+    if (sessionInfo && accessToken) {
+      try {
+        await fetch('https://api.heygen.com/v1/streaming.stop', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ session_id: sessionInfo.session_id })
+        });
+      } catch (e) {
+        console.log('Stop error (continuing anyway):', e);
+      }
+      
+      // Close WebRTC connection
+      if (peerConnection) {
+        peerConnection.close();
+        peerConnection = null;
+      }
+    }
+    
+    // Step 2: Create new session with target emotion
+    const voiceEmotion = {
+      'happy': 'EXCITED',
+      'sad': 'SOOTHING', 
+      'serious': 'SERIOUS',
+      'neutral': 'FRIENDLY'
+    }[targetEmotion] || 'FRIENDLY';
+    
+    resultsDiv.innerHTML += `<br>Creating session with ${voiceEmotion} voice...`;
+    
+    const sessionResponse = await fetch('https://api.heygen.com/v1/streaming.new', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        quality: 'medium',
+        avatar_name: 'anna_public_3_20240108',
+        voice: {
+          voice_id: '077ab11b14f04ce0b49b5f6e5cc20979',
+          rate: 1.0,
+          emotion: voiceEmotion
+        },
+        knowledge_base: `You are PERACA. Current emotional tone: ${targetEmotion}`
+      })
+    });
+    
+    if (!sessionResponse.ok) {
+      const errorText = await sessionResponse.text();
+      throw new Error(`API error: ${sessionResponse.status} - ${errorText}`);
+    }
+    
+    const sessionData = await sessionResponse.json();
+    console.log('New session data:', sessionData);
+    
+    // Handle response structure
+    sessionInfo = sessionData.data || sessionData;
+    
+    if (!sessionInfo || !sessionInfo.session_id) {
+      throw new Error('Invalid session response structure');
+    }
+    
+    resultsDiv.innerHTML += `<br>Session created: ${sessionInfo.session_id.substring(0, 8)}...`;
+    
+    // Step 3: Setup WebRTC
+    try {
+      peerConnection = new RTCPeerConnection({
+        iceServers: sessionInfo.ice_servers2 || sessionInfo.ice_servers || [
+          { urls: 'stun:stun.l.google.com:19302' } // Fallback STUN server
+        ]
+      });
+      
+      peerConnection.ontrack = (event) => {
+        const video = document.getElementById('avatarVideo');
+        if (event.streams && event.streams[0]) {
+          video.srcObject = event.streams[0];
+        }
+      };
+      
+      if (sessionInfo.sdp) {
+        await peerConnection.setRemoteDescription(new RTCSessionDescription(sessionInfo.sdp));
+        const answer = await peerConnection.createAnswer();
+        await peerConnection.setLocalDescription(answer);
+        
+        await fetch('https://api.heygen.com/v1/streaming.start', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            session_id: sessionInfo.session_id,
+            sdp: { type: 'answer', sdp: answer.sdp }
+          })
+        });
+        
+        resultsDiv.innerHTML += `<br>WebRTC connected`;
+      }
+    } catch (rtcError) {
+      console.error('WebRTC setup error:', rtcError);
+      resultsDiv.innerHTML += `<br>⚠️ WebRTC setup issue: ${rtcError.message}`;
+    }
+    
+    // Step 4: Test with emotion-specific sentence
+    const testSentences = {
+      'happy': "Wonderful! I'm so excited to share this amazing news with you!",
+      'sad': "I understand... This is really difficult... I'm here for you...",
+      'serious': "This is important. Let me explain this clearly and professionally.",
+      'neutral': "I understand. Let me help you with that information."
+    };
+    
+    setTimeout(async () => {
+      try {
+        await fetch('https://api.heygen.com/v1/streaming.task', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            session_id: sessionInfo.session_id,
+            text: testSentences[targetEmotion],
+            task_type: 'repeat'
+          })
+        });
+        resultsDiv.innerHTML += `<br>Test message sent`;
+      } catch (e) {
+        console.error('Task send error:', e);
+      }
+    }, 2000);
+    
+    // Calculate time taken
+    const endTime = Date.now();
+    const timeTaken = ((endTime - startTime) / 1000).toFixed(2);
+    
+    document.getElementById('restartTime').textContent = `${timeTaken} seconds`;
+    resultsDiv.innerHTML += `<br>✅ Restart complete: ${timeTaken}s - Voice: ${voiceEmotion}`;
+    
+  } catch (error) {
+    console.error('Full restart error:', error);
+    resultsDiv.innerHTML += `<br>❌ Restart failed: ${error.message}`;
+  }
+}
+
+// ============= OPTION C: MULTIPLE SESSIONS =============
+
+// Store multiple sessions
+let multiSessions = {
+  happy: { session: null, peer: null, emotion: 'EXCITED' },
+  sad: { session: null, peer: null, emotion: 'SOOTHING' },
+  neutral: { session: null, peer: null, emotion: 'FRIENDLY' }
+};
+
+let currentActiveSession = 'neutral';
+
+// Initialize multiple sessions at once
+async function initializeMultipleSessions() {
+  const resultsDiv = document.getElementById('testResults');
+  resultsDiv.innerHTML = 'Initializing multiple sessions...<br>';
+  
+  let readyCount = 0;
+  
+  for (const [mood, config] of Object.entries(multiSessions)) {
+    try {
+      resultsDiv.innerHTML += `Creating ${mood} session...<br>`;
+      
+      // Create session
+      const sessionResponse = await fetch('https://api.heygen.com/v1/streaming.new', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          quality: 'medium',
+          avatar_name: 'anna_public_3_20240108',
+          voice: {
+            voice_id: '077ab11b14f04ce0b49b5f6e5cc20979',
+            rate: 1.0,
+            emotion: config.emotion
+          },
+          knowledge_base: `You are PERACA in ${mood} mode.`
+        })
+      });
+      
+      const sessionData = await sessionResponse.json();
+console.log('Session response:', sessionData); // Debug log
+
+// Check if response has expected structure
+if (!sessionData || (!sessionData.data && !sessionData.session_id)) {
+  throw new Error('Invalid session response from HeyGen');
+}
+
+// Handle different response structures
+if (sessionData.data) {
+  sessionInfo = sessionData.data;
+} else {
+  sessionInfo = sessionData; // Sometimes the response IS the session info directly
+}
+
+// Verify we have required fields
+if (!sessionInfo.session_id) {
+  throw new Error('No session_id in response');
+}
+      
+      // Setup WebRTC for this session
+      config.peer = new RTCPeerConnection({
+        iceServers: config.session.ice_servers2 || config.session.ice_servers || []
+      });
+      
+      config.peer.ontrack = (event) => {
+        // Only show video if this is the active session
+        if (currentActiveSession === mood && event.streams && event.streams[0]) {
+          const video = document.getElementById('avatarVideo');
+          video.srcObject = event.streams[0];
+        }
+      };
+      
+      // Complete WebRTC setup
+      await config.peer.setRemoteDescription(new RTCSessionDescription(config.session.sdp));
+      const answer = await config.peer.createAnswer();
+      await config.peer.setLocalDescription(answer);
+      
+      await fetch('https://api.heygen.com/v1/streaming.start', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          session_id: config.session.session_id,
+          sdp: { type: 'answer', sdp: answer.sdp }
+        })
+      });
+      
+      readyCount++;
+      document.getElementById('sessionsReady').textContent = `${readyCount}/3`;
+      
+      // Enable switch buttons as sessions become ready
+      if (mood === 'happy') document.getElementById('switchHappy').disabled = false;
+      if (mood === 'sad') document.getElementById('switchSad').disabled = false;
+      if (mood === 'neutral') document.getElementById('switchNeutral').disabled = false;
+      
+      resultsDiv.innerHTML += `✅ ${mood} session ready<br>`;
+      
+    } catch (error) {
+      resultsDiv.innerHTML += `❌ ${mood} session failed: ${error.message}<br>`;
+    }
+  }
+  
+  resultsDiv.innerHTML += `<br><strong>All sessions initialized! Ready to switch.</strong><br>`;
+}
+
+// Switch between pre-loaded sessions
+async function switchToSession(targetMood) {
+  const startTime = Date.now();
+  const resultsDiv = document.getElementById('testResults');
+  
+  if (!multiSessions[targetMood].session) {
+    resultsDiv.innerHTML += `<br>❌ ${targetMood} session not ready`;
+    return;
+  }
+  
+  resultsDiv.innerHTML += `<br>Switching to ${targetMood} session...`;
+  
+  try {
+    // Disconnect current video
+    const video = document.getElementById('avatarVideo');
+    if (video.srcObject) {
+      video.srcObject.getTracks().forEach(track => track.stop());
+    }
+    
+    // Switch to new session's video stream
+    const targetSession = multiSessions[targetMood];
+    
+    // Get the stream from the peer connection
+    const receivers = targetSession.peer.getReceivers();
+    const videoReceiver = receivers.find(r => r.track && r.track.kind === 'video');
+    
+    if (videoReceiver && videoReceiver.track) {
+      const stream = new MediaStream([videoReceiver.track]);
+      video.srcObject = stream;
+    }
+    
+    currentActiveSession = targetMood;
+    
+    // Send test message to new session
+    const testSentences = {
+      'happy': "This is fantastic! Everything is going wonderfully!",
+      'sad': "This is difficult... I understand your pain...",
+      'neutral': "I see. Let me provide that information for you."
+    };
+    
+    await fetch('https://api.heygen.com/v1/streaming.task', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        session_id: targetSession.session.session_id,
+        text: testSentences[targetMood],
+        task_type: 'repeat'
+      })
+    });
+    
+    // Calculate switch time
+    const endTime = Date.now();
+    const timeTaken = ((endTime - startTime) / 1000).toFixed(2);
+    
+    document.getElementById('switchTime').textContent = `${timeTaken} seconds`;
+    resultsDiv.innerHTML += `<br>✅ Switched in ${timeTaken}s to ${targetMood} (${targetSession.emotion})`;
+    
+    // Update global session info to current session
+    sessionInfo = targetSession.session;
+    peerConnection = targetSession.peer;
+    
+  } catch (error) {
+    resultsDiv.innerHTML += `<br>❌ Switch failed: ${error.message}`;
+  }
+}
+
+// Cleanup function for multiple sessions
+async function cleanupMultipleSessions() {
+  for (const [mood, config] of Object.entries(multiSessions)) {
+    if (config.session) {
+      try {
+        await fetch('https://api.heygen.com/v1/streaming.stop', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ session_id: config.session.session_id })
+        });
+        
+        if (config.peer) {
+          config.peer.close();
+        }
+      } catch (error) {
+        console.error(`Failed to cleanup ${mood} session:`, error);
+      }
+    }
+  }
+  
+  // Reset
+  multiSessions = {
+    happy: { session: null, peer: null, emotion: 'EXCITED' },
+    sad: { session: null, peer: null, emotion: 'SOOTHING' },
+    neutral: { session: null, peer: null, emotion: 'FRIENDLY' }
+  };
+  
+  document.getElementById('sessionsReady').textContent = '0/3';
+  document.getElementById('switchHappy').disabled = true;
+  document.getElementById('switchSad').disabled = true;
+  document.getElementById('switchNeutral').disabled = true;
+}
+
+
+
+
+    // Update context
+    function updateContext() {
+      const context = document.getElementById('injectMessage').value.trim();
+      if (!context) return;
+      
+      knowledgeContext = context;
+      updateContextDisplay();
+      updateStatus('controlStatus', 'Context updated', 'success');
+      document.getElementById('injectMessage').value = '';
+    }
+    
+    // Clear context
+    function clearContext() {
+      knowledgeContext = '';
+      updateContextDisplay();
+      updateStatus('controlStatus', 'Context cleared', 'success');
+    }
+    
+    // Stop avatar
+    async function stopAvatar() {
+      try {
+        if (recognition && isRecording) {
+          recognition.stop();
+        }
+        
+        stopAdvancedEmotionDetection();
+        
+        if (cameraActive) {
+          await toggleCamera();
+        }
+        
+        if (peerConnection) peerConnection.close();
+        
+        const video = document.getElementById('avatarVideo');
+        if (video.srcObject) {
+          video.srcObject.getTracks().forEach(track => track.stop());
+          video.srcObject = null;
+        }
+        
+        if (sessionInfo && accessToken) {
+          await fetch('https://api.heygen.com/v1/streaming.stop', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${accessToken}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ session_id: sessionInfo.session_id })
+          });
+        }
+        
+        // Reset everything
+        conversationActive = false;
+        sessionInfo = null;
+        accessToken = null;
+        knowledgeContext = '';
+        isRecording = false;
+        detectionActive = false;
+        currentTranscript = '';
+        updateContextDisplay();
+        
+        // Reset UI
+        document.getElementById('initBtn').disabled = false;
+        document.getElementById('startConversationBtn').disabled = true;
+        document.getElementById('messageInput').disabled = true;
+        document.getElementById('sendBtn').disabled = true;
+        document.getElementById('injectBtn').disabled = true;
+        document.getElementById('clearBtn').disabled = true;
+        document.getElementById('micBtn').disabled = true;
+        document.getElementById('stopBtn').disabled = true;
+        
+        // Reset displays
+        document.getElementById('sentimentResult').textContent = 'waiting...';
+        document.getElementById('faceResult').textContent = 'waiting...';
+        document.getElementById('voiceResult').textContent = 'waiting...';
+        document.getElementById('finalEmotion').textContent = '🚀 Enhanced AI Emotion: Neutral';
+        
+        updateStatus('avatarStatus', '✅ Avatar stopped', 'success');
+        
+      } catch (error) {
+        updateStatus('avatarStatus', `Error: ${error.message}`, 'error');
+      }
+    }
+    
+    // Enter key support
+    document.getElementById('messageInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') sendMessage();
+    });
+    
+    // Initialize on load
+    window.addEventListener('load', async () => {
+      updateStatus('controlStatus', 'Loading enhanced models...', '');
+      addToConversation('System', '🚀 Enhanced Emotion Detection System', 'system-message');
+      updateFaceDebug();
+      
+      // Start loading models
+      await loadAdvancedModels();
+    });
+  </script>
+</body>
+</html>

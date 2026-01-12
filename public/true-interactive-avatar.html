@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>True Interactive Avatar with Real Conversation</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    
+    .container {
+      background: white;
+      border-radius: 10px;
+      padding: 30px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    h1 {
+      color: #333;
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    
+    .main-layout {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 30px;
+    }
+    
+    .avatar-section {
+      background: #f8f9fa;
+      padding: 20px;
+      border-radius: 10px;
+    }
+    
+    .control-section {
+      background: #f8f9fa;
+      padding: 20px;
+      border-radius: 10px;
+    }
+    
+    .avatar-section h2, .control-section h2 {
+      margin-top: 0;
+      color: #555;
+    }
+    
+    #avatarVideo {
+      width: 100%;
+      height: 400px;
+      background: #000;
+      border-radius: 8px;
+      object-fit: cover;
+      margin-bottom: 15px;
+    }
+    
+    .conversation-area {
+      background: white;
+      border-radius: 8px;
+      padding: 15px;
+      margin: 15px 0;
+      height: 200px;
+      overflow-y: auto;
+      border: 1px solid #ddd;
+    }
+    
+    .message {
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 8px;
+    }
+    
+    .user-message {
+      background: #e3f2fd;
+      text-align: right;
+    }
+    
+    .avatar-message {
+      background: #f1f8e9;
+    }
+    
+    .system-message {
+      background: #fff3e0;
+      font-style: italic;
+      font-size: 0.9em;
+    }
+    
+    .chat-input-area {
+      display: flex;
+      gap: 10px;
+      margin-top: 15px;
+    }
+    
+    #messageInput {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 16px;
+    }
+    
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    
+    button:hover {
+      background: #0056b3;
+    }
+    
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    
+    button.success {
+      background: #28a745;
+    }
+    
+    button.danger {
+      background: #dc3545;
+    }
+    
+    .status {
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 5px;
+      background: #e9ecef;
+      font-size: 12px;
+      font-family: monospace;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+    
+    .status.success {
+      background: #d4edda;
+      color: #155724;
+    }
+    
+    .status.error {
+      background: #f8d7da;
+      color: #721c24;
+    }
+    
+    .emotion-section {
+      margin: 20px 0;
+    }
+    
+    .emotion-buttons {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 15px 0;
+    }
+    
+    .emotion-btn {
+      padding: 8px;
+      border: 2px solid #ddd;
+      background: white;
+      border-radius: 5px;
+      cursor: pointer;
+      text-align: center;
+      font-size: 12px;
+      transition: all 0.3s;
+    }
+    
+    .emotion-btn:hover {
+      background: #f0f0f0;
+    }
+    
+    .emotion-btn.active {
+      background: #007bff;
+      color: white;
+      border-color: #007bff;
+    }
+    
+    .current-emotion {
+      background: white;
+      padding: 10px;
+      border-radius: 5px;
+      text-align: center;
+      margin: 10px 0;
+    }
+    
+    .inject-section {
+      margin: 20px 0;
+      padding: 15px;
+      background: #fff3cd;
+      border-radius: 8px;
+    }
+    
+    .inject-section h3 {
+      margin: 0 0 10px 0;
+      color: #856404;
+    }
+    
+    #injectMessage {
+      width: 100%;
+      padding: 8px;
+      margin: 10px 0;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      resize: vertical;
+    }
+    
+    .context-display {
+      background: #e8f5e8;
+      padding: 10px;
+      border-radius: 5px;
+      margin: 10px 0;
+      font-size: 12px;
+      border-left: 4px solid #28a745;
+    }
+    
+    @media (max-width: 768px) {
+      .main-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🤖 True Interactive Avatar with Real Conversation + Emotion Injection</h1>
+    
+    <div class="main-layout">
+      <!-- Avatar Section -->
+      <div class="avatar-section">
+        <h2>Interactive Avatar (Real Conversation Mode)</h2>
+        
+        <video id="avatarVideo" autoplay playsinline></video>
+        
+        <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+          <button id="initBtn" onclick="initializeConversationalAvatar()">Initialize Avatar</button>
+          <button id="startConversationBtn" onclick="enableConversation()" disabled class="success">Start Conversation</button>
+          <button id="stopBtn" onclick="stopAvatar()" disabled class="danger">Stop</button>
+        </div>
+        
+        <!-- Active Context Display -->
+        <div id="activeContext" class="context-display" style="display: none;">
+          <strong>Active Context:</strong> <span id="contextText">None</span>
+        </div>
+        
+        <!-- Conversation Area -->
+        <div class="conversation-area" id="conversationArea">
+          <div class="system-message">Real conversation will appear here...</div>
+        </div>
+        
+        <!-- Chat Input -->
+        <div class="chat-input-area">
+          <input type="text" id="messageInput" placeholder="Ask anything... avatar will respond intelligently" disabled>
+          <button id="sendBtn" onclick="sendConversationalMessage()" disabled>Send</button>
+        </div>
+        
+        <div class="status" id="avatarStatus">Ready to initialize conversational avatar...</div>
+      </div>
+      
+      <!-- Control Section -->
+      <div class="control-section">
+        <h2>Emotion & Context Injection</h2>
+        
+        <div class="emotion-section">
+          <h3>Current Emotion Context</h3>
+          <div class="emotion-buttons">
+            <div class="emotion-btn active" onclick="selectEmotion('neutral', this)">😐 Neutral</div>
+            <div class="emotion-btn" onclick="selectEmotion('happy', this)">😊 Happy</div>
+            <div class="emotion-btn" onclick="selectEmotion('sad', this)">😢 Sad</div>
+            <div class="emotion-btn" onclick="selectEmotion('angry', this)">😠 Angry</div>
+            <div class="emotion-btn" onclick="selectEmotion('fearful', this)">😰 Fearful</div>
+            <div class="emotion-btn" onclick="selectEmotion('surprised', this)">😲 Surprised</div>
+          </div>
+          
+          <div class="current-emotion">
+            <strong>Selected:</strong> <span id="currentEmotion">😐 Neutral</span>
+          </div>
+        </div>
+        
+        <!-- Context Injection -->
+        <div class="inject-section">
+          <h3>Inject Custom Context</h3>
+          <p style="font-size: 12px; margin: 5px 0;">Add context that will influence the avatar's personality/responses:</p>
+          
+          <textarea id="injectMessage" rows="3" placeholder="e.g., 'Act more complimentary and tell me I look like Brad Pitt' or 'Be more supportive, the user is stressed'"></textarea>
+          
+          <button onclick="injectPersonalityContext()" id="injectBtn" disabled style="width: 100%;">Inject Context</button>
+          
+          <button onclick="clearContext()" id="clearBtn" disabled style="width: 100%; margin-top: 5px; background: #6c757d;">Clear Context</button>
+          
+          <div style="font-size: 11px; color: #666; margin-top: 5px;">
+            This will modify the avatar's personality and response style
+          </div>
+        </div>
+        
+        <div class="status" id="controlStatus">Select emotions and inject context to influence responses</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Global variables
+    let accessToken = null;
+    let sessionInfo = null;
+    let peerConnection = null;
+    let websocket = null;
+    let currentEmotion = 'neutral';
+    let conversationActive = false;
+    let activePersonalityContext = '';
+    let messageCounter = 0;
+    
+    // Status update
+    function updateStatus(elementId, message, type = '') {
+      const element = document.getElementById(elementId);
+      const timestamp = new Date().toLocaleTimeString();
+      element.innerHTML += `[${timestamp}] ${message}<br>`;
+      element.className = 'status ' + type;
+      element.scrollTop = element.scrollHeight;
+    }
+    
+    // Add message to conversation
+    function addToConversation(sender, message, type = '') {
+      const area = document.getElementById('conversationArea');
+      const messageDiv = document.createElement('div');
+      messageDiv.className = `message ${type}`;
+      messageDiv.innerHTML = `<strong>${sender}:</strong> ${message}`;
+      area.appendChild(messageDiv);
+      area.scrollTop = area.scrollHeight;
+    }
+    
+    // Select emotion
+    function selectEmotion(emotion, element) {
+      document.querySelectorAll('.emotion-btn').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      element.classList.add('active');
+      currentEmotion = emotion;
+      
+      const emotionIcons = {
+        neutral: '😐', happy: '😊', sad: '😢', 
+        angry: '😠', fearful: '😰', surprised: '😲'
+      };
+      
+      document.getElementById('currentEmotion').textContent = 
+        `${emotionIcons[emotion]} ${emotion.charAt(0).toUpperCase() + emotion.slice(1)}`;
+      
+      updateStatus('controlStatus', `Emotion context set to: ${emotion}`, 'success');
+    }
+    
+    // Update active context display
+    function updateContextDisplay() {
+      const contextDiv = document.getElementById('activeContext');
+      const contextText = document.getElementById('contextText');
+      
+      if (activePersonalityContext) {
+        contextDiv.style.display = 'block';
+        contextText.textContent = activePersonalityContext;
+      } else {
+        contextDiv.style.display = 'none';
+      }
+    }
+    
+    // Initialize conversational avatar
+    async function initializeConversationalAvatar() {
+      try {
+        updateStatus('avatarStatus', 'Getting access token...', '');
+        document.getElementById('initBtn').disabled = true;
+        
+        // Get token
+        const tokenResponse = await fetch('/api/get-access-token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        
+        if (!tokenResponse.ok) throw new Error('Failed to get token');
+        
+        const { token } = await tokenResponse.json();
+        accessToken = token;
+        updateStatus('avatarStatus', '✅ Token received', 'success');
+        
+        // Create session with knowledge base for CONVERSATION mode
+        updateStatus('avatarStatus', 'Creating conversational session...', '');
+        
+        const sessionResponse = await fetch('https://api.heygen.com/v1/streaming.new', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            quality: 'medium',
+            avatar_name: 'anna_public_3_20240108',
+            voice: {
+              voice_id: '077ab11b14f04ce0b49b5f6e5cc20979'
+            },
+            knowledge_base_id: '61b06f39-0c90-471c-b775-5930cb77e161'
+          })
+        });
+        
+        if (!sessionResponse.ok) throw new Error('Failed to create session');
+        
+        const sessionData = await sessionResponse.json();
+        sessionInfo = sessionData.data;
+        updateStatus('avatarStatus', '✅ Conversational session created', 'success');
+        
+        // Setup WebRTC for video display
+        await setupWebRTCForConversation();
+        
+      } catch (error) {
+        updateStatus('avatarStatus', `❌ Error: ${error.message}`, 'error');
+        document.getElementById('initBtn').disabled = false;
+      }
+    }
+    
+    // Setup WebRTC for conversation mode
+    async function setupWebRTCForConversation() {
+      try {
+        updateStatus('avatarStatus', 'Setting up video connection...', '');
+        
+        peerConnection = new RTCPeerConnection({
+          iceServers: sessionInfo.ice_servers2 || sessionInfo.ice_servers || []
+        });
+        
+        // Handle incoming video
+        peerConnection.ontrack = (event) => {
+          const video = document.getElementById('avatarVideo');
+          if (event.streams && event.streams[0]) {
+            video.srcObject = event.streams[0];
+            updateStatus('avatarStatus', '🎥 Avatar video connected', 'success');
+          }
+        };
+        
+        // Connection monitoring
+        peerConnection.onconnectionstatechange = () => {
+          if (peerConnection.connectionState === 'connected') {
+            updateStatus('avatarStatus', '🎉 Avatar ready for conversation!', 'success');
+            document.getElementById('startConversationBtn').disabled = false;
+          }
+        };
+        
+        // Setup WebRTC connection
+        if (sessionInfo.sdp) {
+          await peerConnection.setRemoteDescription(new RTCSessionDescription(sessionInfo.sdp));
+          const answer = await peerConnection.createAnswer();
+          await peerConnection.setLocalDescription(answer);
+          
+          // Start streaming
+          const startResponse = await fetch('https://api.heygen.com/v1/streaming.start', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${accessToken}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              session_id: sessionInfo.session_id,
+              sdp: { type: 'answer', sdp: answer.sdp }
+            })
+          });
+          
+          if (startResponse.ok) {
+            updateStatus('avatarStatus', '✅ Video streaming started', 'success');
+          }
+        }
+        
+      } catch (error) {
+        throw new Error(`WebRTC setup failed: ${error.message}`);
+      }
+    }
+    
+    // Enable conversation mode
+    function enableConversation() {
+      conversationActive = true;
+      document.getElementById('messageInput').disabled = false;
+      document.getElementById('sendBtn').disabled = false;
+      document.getElementById('injectBtn').disabled = false;
+      document.getElementById('clearBtn').disabled = false;
+      document.getElementById('stopBtn').disabled = false;
+      document.getElementById('startConversationBtn').disabled = true;
+      
+      updateStatus('avatarStatus', '🗣️ Real conversation mode activated', 'success');
+      addToConversation('System', 'Conversation started. Ask anything - the avatar will respond intelligently using the knowledge base.', 'system-message');
+    }
+    
+    // Send conversational message (NOT text-to-speech)
+    function sendConversationalMessage() {
+      const input = document.getElementById('messageInput');
+      const message = input.value.trim();
+      
+      if (!message || !conversationActive) return;
+      
+      // Add to conversation display
+      addToConversation('You', message, 'user-message');
+      
+      // Send as CONVERSATION, not TTS
+      sendAsConversation(message);
+      
+      input.value = '';
+    }
+    
+    // Send as actual conversation with context
+    async function sendAsConversation(userMessage) {
+      if (!sessionInfo || !accessToken) return;
+      
+      try {
+        updateStatus('avatarStatus', '💬 Sending conversational message...', '');
+        
+        // Build system message with context (this is the key difference)
+        let systemContext = '';
+        
+        // Add personality context if active
+        if (activePersonalityContext) {
+          systemContext += `[PERSONALITY: ${activePersonalityContext}] `;
+        }
+        
+        // Add emotion context
+        if (currentEmotion !== 'neutral') {
+          const emotionContexts = {
+            happy: 'The user seems happy and positive. Respond in an upbeat, cheerful manner.',
+            sad: 'The user appears sad or down. Be supportive, empathetic, and comforting.',
+            angry: 'The user seems angry or frustrated. Be calm, understanding, and de-escalating.',
+            fearful: 'The user appears anxious or worried. Be reassuring, calm, and supportive.',
+            surprised: 'The user seems surprised or shocked. Be engaging and help them process.'
+          };
+          systemContext += `[EMOTION CONTEXT: ${emotionContexts[currentEmotion]}] `;
+        }
+        
+        // THIS IS THE KEY: Use chat/conversation endpoint, not task/speak
+        const response = await fetch('https://api.heygen.com/v1/streaming.chat', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            session_id: sessionInfo.session_id,
+            text: userMessage,
+            system_prompt: systemContext // This makes it conversational with context
+          })
+        });
+        
+        if (!response.ok) {
+          // Fallback to different conversation endpoints
+          return await tryAlternativeConversationMethods(userMessage, systemContext);
+        }
+        
+        const data = await response.json();
+        updateStatus('avatarStatus', '✅ Conversational message sent', 'success');
+        
+        // The avatar will respond intelligently based on knowledge base + context
+        // Response will appear in video and should be captured via WebSocket
+        
+      } catch (error) {
+        updateStatus('avatarStatus', `❌ Error: ${error.message}`, 'error');
+        // Try fallback methods
+        await tryAlternativeConversationMethods(userMessage, systemContext);
+      }
+    }
+    
+    // Try alternative conversation methods
+    async function tryAlternativeConversationMethods(userMessage, systemContext) {
+      const methods = [
+        {
+          name: 'Interactive Task',
+          endpoint: 'https://api.heygen.com/v1/streaming.task',
+          body: {
+            session_id: sessionInfo.session_id,
+            task: {
+              type: 'interactive_chat',
+              text: userMessage,
+              context: systemContext
+            }
+          }
+        },
+        {
+          name: 'Knowledge Query',
+          endpoint: 'https://api.heygen.com/v1/streaming.task',
+          body: {
+            session_id: sessionInfo.session_id,
+            task: {
+              type: 'knowledge_query',
+              query: userMessage,
+              personality_context: systemContext
+            }
+          }
+        },
+        {
+          name: 'Enhanced Task',
+          endpoint: 'https://api.heygen.com/v1/streaming.task',
+          body: {
+            session_id: sessionInfo.session_id,
+            text: `${systemContext}User asks: "${userMessage}" - Please respond conversationally using your knowledge base.`
+          }
+        }
+      ];
+      
+      for (const method of methods) {
+        try {
+          updateStatus('avatarStatus', `Trying ${method.name}...`, '');
+          
+          const response = await fetch(method.endpoint, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${accessToken}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(method.body)
+          });
+          
+          if (response.ok) {
+            updateStatus('avatarStatus', `✅ ${method.name} successful`, 'success');
+            return true;
+          }
+          
+        } catch (error) {
+          continue;
+        }
+      }
+      
+      updateStatus('avatarStatus', '❌ All conversation methods failed', 'error');
+      return false;
+    }
+    
+    // Inject personality context
+    function injectPersonalityContext() {
+      const message = document.getElementById('injectMessage').value.trim();
+      if (!message) {
+        alert('Please enter context to inject');
+        return;
+      }
+      
+      activePersonalityContext = message;
+      updateContextDisplay();
+      
+      updateStatus('controlStatus', `📝 Context injected: "${message.substring(0, 30)}..."`, 'success');
+      addToConversation('System', `Personality context updated: "${message}"`, 'system-message');
+      
+      document.getElementById('injectMessage').value = '';
+    }
+    
+    // Clear context
+    function clearContext() {
+      activePersonalityContext = '';
+      updateContextDisplay();
+      
+      updateStatus('controlStatus', '🧹 Context cleared', 'success');
+      addToConversation('System', 'Personality context cleared - avatar back to default behavior', 'system-message');
+    }
+    
+    // Stop avatar
+    async function stopAvatar() {
+      try {
+        if (peerConnection) peerConnection.close();
+        
+        const video = document.getElementById('avatarVideo');
+        if (video.srcObject) {
+          video.srcObject.getTracks().forEach(track => track.stop());
+          video.srcObject = null;
+        }
+        
+        if (sessionInfo && accessToken) {
+          await fetch('https://api.heygen.com/v1/streaming.stop', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${accessToken}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ session_id: sessionInfo.session_id })
+          });
+        }
+        
+        // Reset everything
+        conversationActive = false;
+        sessionInfo = null;
+        accessToken = null;
+        activePersonalityContext = '';
+        updateContextDisplay();
+        
+        // Reset UI
+        document.getElementById('initBtn').disabled = false;
+        document.getElementById('startConversationBtn').disabled = true;
+        document.getElementById('messageInput').disabled = true;
+        document.getElementById('sendBtn').disabled = true;
+        document.getElementById('injectBtn').disabled = true;
+        document.getElementById('clearBtn').disabled = true;
+        document.getElementById('stopBtn').disabled = true;
+        
+        updateStatus('avatarStatus', '✅ Avatar stopped', 'success');
+        
+      } catch (error) {
+        updateStatus('avatarStatus', `Error stopping: ${error.message}`, 'error');
+      }
+    }
+    
+    // Enter key support
+    document.getElementById('messageInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') sendConversationalMessage();
+    });
+    
+    // Initialize
+    window.addEventListener('load', () => {
+      updateStatus('controlStatus', 'Ready for real conversation with context injection', 'success');
+    });
+  </script>
+</body>
+</html>

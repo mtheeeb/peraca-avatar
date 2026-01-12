@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simple HeyGen Avatar Test</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    
+    .container {
+      background: white;
+      border-radius: 10px;
+      padding: 30px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    h1 {
+      color: #333;
+      text-align: center;
+    }
+    
+    .status {
+      text-align: center;
+      margin: 20px 0;
+      padding: 15px;
+      border-radius: 5px;
+      background: #f0f0f0;
+      font-weight: bold;
+    }
+    
+    .status.success {
+      background: #d4edda;
+      color: #155724;
+    }
+    
+    .status.error {
+      background: #f8d7da;
+      color: #721c24;
+    }
+    
+    .button-group {
+      text-align: center;
+      margin: 20px 0;
+    }
+    
+    button {
+      padding: 12px 24px;
+      margin: 0 10px;
+      border: none;
+      border-radius: 5px;
+      background: #007bff;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    
+    button:hover {
+      background: #0056b3;
+    }
+    
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    
+    .test-results {
+      margin: 20px 0;
+      padding: 20px;
+      background: #f8f9fa;
+      border-radius: 5px;
+      font-family: monospace;
+      white-space: pre-wrap;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🚀 Simple HeyGen Avatar Test</h1>
+    
+    <div class="status" id="status">
+      Click "Test Token" to start
+    </div>
+    
+    <div class="button-group">
+      <button onclick="testToken()">Test Token</button>
+      <button onclick="testVideoAPI()">Test Video API</button>
+      <button onclick="clearResults()">Clear</button>
+    </div>
+    
+    <div class="test-results" id="results"></div>
+  </div>
+
+  <script>
+    function updateStatus(message, type = '') {
+      const status = document.getElementById('status');
+      status.textContent = message;
+      status.className = 'status ' + type;
+    }
+    
+    function addResult(text) {
+      const results = document.getElementById('results');
+      results.textContent += text + '\n';
+      results.scrollTop = results.scrollHeight;
+    }
+    
+    function clearResults() {
+      document.getElementById('results').textContent = '';
+      updateStatus('Ready for testing', '');
+    }
+    
+    async function testToken() {
+      updateStatus('Testing token endpoint...', '');
+      addResult('=== Testing Token Creation ===\n');
+      
+      try {
+        const response = await fetch('/api/get-access-token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+          updateStatus('✅ Token created successfully!', 'success');
+          addResult('SUCCESS! Token received:\n' + JSON.stringify(data, null, 2));
+          
+          // If token works, show next steps
+          addResult('\n✅ Your HeyGen API key has Streaming Avatar access!');
+          addResult('\nNext steps:');
+          addResult('1. The streaming avatar API is available');
+          addResult('2. You can now initialize avatars');
+          addResult('3. Check the streaming-demo.html for full demo');
+        } else {
+          updateStatus('❌ Token creation failed', 'error');
+          addResult('ERROR:\n' + JSON.stringify(data, null, 2));
+          
+          if (data.details) {
+            addResult('\nDetails: ' + JSON.stringify(data.details, null, 2));
+          }
+        }
+      } catch (error) {
+        updateStatus('❌ Network error', 'error');
+        addResult('FETCH ERROR: ' + error.message);
+      }
+    }
+    
+    async function testVideoAPI() {
+      updateStatus('Testing Video API...', '');
+      addResult('\n=== Testing Video API ===\n');
+      
+      try {
+        // First get API key
+        const keyResponse = await fetch('/api/get-api-key');
+        const { apiKey } = await keyResponse.json();
+        
+        // Test video list
+        addResult('Testing video.list endpoint...');
+        const response = await fetch('https://api.heygen.com/v1/video.list', {
+          headers: {
+            'x-api-key': apiKey
+          }
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+          updateStatus('✅ Video API works!', 'success');
+          addResult('SUCCESS! Your API key has Video API access');
+          addResult('Response: ' + JSON.stringify(data, null, 2).substring(0, 500) + '...');
+        } else {
+          updateStatus('❌ Video API failed', 'error');
+          addResult('ERROR: ' + JSON.stringify(data, null, 2));
+        }
+      } catch (error) {
+        updateStatus('❌ Network error', 'error');
+        addResult('FETCH ERROR: ' + error.message);
+      }
+    }
+    
+    // Auto-run token test on load
+    window.addEventListener('load', () => {
+      addResult('Page loaded. Server should be running on port 3000.\n');
+      addResult('Make sure your .env file contains:\n');
+      addResult('HEYGEN_API_KEY=your_actual_api_key_here\n');
+      addResult('PORT=3000\n');
+    });
+  </script>
+</body>
+</html>

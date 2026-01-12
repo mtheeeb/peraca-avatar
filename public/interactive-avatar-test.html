@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interactive Avatar with Custom Messages</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #f5f5f5;
+      position: relative;
+      min-height: 100vh;
+    }
+    
+    .container {
+      background: white;
+      border-radius: 10px;
+      padding: 30px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      margin-bottom: 100px; /* Space for avatar */
+    }
+    
+    h1 {
+      color: #333;
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    
+    .control-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+      margin-bottom: 30px;
+    }
+    
+    .control-section {
+      background: #f8f9fa;
+      padding: 20px;
+      border-radius: 10px;
+    }
+    
+    .control-section h2 {
+      margin-top: 0;
+      color: #555;
+    }
+    
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin: 15px 0;
+      flex-wrap: wrap;
+    }
+    
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    
+    button:hover {
+      background: #0056b3;
+    }
+    
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    
+    button.success {
+      background: #28a745;
+    }
+    
+    button.danger {
+      background: #dc3545;
+    }
+    
+    .status {
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 5px;
+      background: #e9ecef;
+      font-size: 14px;
+      font-family: monospace;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    
+    .status.success {
+      background: #d4edda;
+      color: #155724;
+    }
+    
+    .status.error {
+      background: #f8d7da;
+      color: #721c24;
+    }
+    
+    .message-test {
+      background: #fff3cd;
+      padding: 20px;
+      border-radius: 10px;
+      margin: 20px 0;
+      grid-column: 1 / -1;
+    }
+    
+    .message-test h3 {
+      margin-top: 0;
+      color: #856404;
+    }
+    
+    input[type="text"] {
+      width: 100%;
+      padding: 10px;
+      margin: 10px 0;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 16px;
+    }
+    
+    .simple-emotion-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 15px 0;
+    }
+    
+    .emotion-btn {
+      padding: 10px;
+      border: 2px solid #ddd;
+      background: white;
+      border-radius: 5px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.3s;
+    }
+    
+    .emotion-btn:hover {
+      background: #f0f0f0;
+    }
+    
+    .emotion-btn.active {
+      background: #007bff;
+      color: white;
+      border-color: #007bff;
+    }
+    
+    .emotion-display {
+      background: white;
+      padding: 15px;
+      border-radius: 8px;
+      margin: 15px 0;
+      text-align: center;
+    }
+    
+    .emotion-display h3 {
+      margin: 0 0 10px 0;
+      color: #333;
+    }
+    
+    #detectedEmotion {
+      font-size: 24px;
+      font-weight: bold;
+      color: #007bff;
+    }
+    
+    /* Style the HeyGen embed when it appears */
+    #heygen-streaming-embed {
+      z-index: 1000 !important;
+    }
+    
+    #heygen-streaming-embed.expand {
+      right: 40px !important;
+      left: auto !important;
+      bottom: 40px !important;
+      transform: none !important;
+    }
+    
+    .avatar-instructions {
+      background: #e3f2fd;
+      padding: 15px;
+      border-radius: 8px;
+      margin: 15px 0;
+      border-left: 4px solid #2196f3;
+    }
+    
+    .avatar-instructions h4 {
+      margin: 0 0 10px 0;
+      color: #1976d2;
+    }
+    
+    @media (max-width: 768px) {
+      .control-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🤖 Interactive Avatar (Katya) with Custom Message Control</h1>
+    
+    <div class="avatar-instructions">
+      <h4>How this works:</h4>
+      <p>1. The Katya avatar will appear in the bottom-right corner for real-time conversation</p>
+      <p>2. You can also send custom messages to make the avatar say specific things</p>
+      <p>3. Select emotions to make the avatar respond with emotion-aware messages</p>
+    </div>
+    
+    <div class="control-grid">
+      <!-- Avatar Control Section -->
+      <div class="control-section">
+        <h2>Avatar Control</h2>
+        
+        <div class="controls">
+          <button id="initAvatarBtn" onclick="initializeInteractiveAvatar()">Initialize Katya Avatar</button>
+          <button id="testMessageBtn" onclick="sendTestMessage()" disabled>Send Test Message</button>
+          <button id="hideAvatarBtn" onclick="hideAvatar()" disabled class="danger">Hide Avatar</button>
+        </div>
+        
+        <div class="status" id="avatarStatus">Click "Initialize Katya Avatar" to start</div>
+      </div>
+      
+      <!-- Emotion Section -->
+      <div class="control-section">
+        <h2>Emotion Selection</h2>
+        
+        <div class="simple-emotion-buttons">
+          <div class="emotion-btn" onclick="selectEmotion('happy', this)">😊 Happy</div>
+          <div class="emotion-btn" onclick="selectEmotion('sad', this)">😢 Sad</div>
+          <div class="emotion-btn" onclick="selectEmotion('angry', this)">😠 Angry</div>
+          <div class="emotion-btn" onclick="selectEmotion('fearful', this)">😰 Fearful</div>
+          <div class="emotion-btn" onclick="selectEmotion('surprised', this)">😲 Surprised</div>
+          <div class="emotion-btn active" onclick="selectEmotion('neutral', this)">😐 Neutral</div>
+        </div>
+        
+        <div class="emotion-display">
+          <h3>Selected Emotion</h3>
+          <div id="detectedEmotion">😐 Neutral</div>
+        </div>
+        
+        <div class="status" id="emotionStatus">Select an emotion above</div>
+      </div>
+      
+      <!-- Message Testing Section -->
+      <div class="message-test">
+        <h3>Custom Message Control</h3>
+        <p>Send custom messages to the interactive avatar:</p>
+        <input type="text" id="customMessage" placeholder="Enter your message..." value="You look so beautiful today, I think you look like Brad Pitt">
+        <div class="controls">
+          <button onclick="sendCustomMessage()" id="sendCustomBtn" disabled>Send Custom Message</button>
+          <button onclick="sendEmotionAwareMessage()" id="sendEmotionBtn" disabled>Send Emotion-Aware Message</button>
+          <button onclick="startConversation()" id="conversationBtn" disabled class="success">Start Interactive Chat</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Global variables
+    let accessToken = null;
+    let sessionInfo = null;
+    let currentEmotion = { emotion: 'neutral', confidence: 1.0 };
+    let avatarInitialized = false;
+    let embedLoaded = false;
+    
+    // Status update function
+    function updateStatus(elementId, message, type = '') {
+      const element = document.getElementById(elementId);
+      const timestamp = new Date().toLocaleTimeString();
+      element.innerHTML += `[${timestamp}] ${message}<br>`;
+      element.className = 'status ' + type;
+      element.scrollTop = element.scrollHeight;
+      console.log(`${elementId}:`, message);
+    }
+    
+    // Clear status
+    function clearStatus(elementId) {
+      document.getElementById(elementId).innerHTML = '';
+    }
+    
+    // Emotion selection
+    function selectEmotion(emotion, element) {
+      document.querySelectorAll('.emotion-btn').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      
+      element.classList.add('active');
+      currentEmotion = { emotion: emotion, confidence: 1.0 };
+      
+      const emotionIcons = {
+        happy: '😊',
+        sad: '😢',
+        angry: '😠',
+        fearful: '😰',
+        surprised: '😲',
+        neutral: '😐'
+      };
+      
+      document.getElementById('detectedEmotion').textContent = 
+        `${emotionIcons[emotion]} ${emotion.charAt(0).toUpperCase() + emotion.slice(1)}`;
+      
+      updateStatus('emotionStatus', `Selected emotion: ${emotion}`, 'success');
+    }
+    
+    // Initialize Interactive Avatar (Katya)
+    function initializeInteractiveAvatar() {
+      clearStatus('avatarStatus');
+      updateStatus('avatarStatus', 'Loading Katya interactive avatar...', '');
+      
+      try {
+        // Load the HeyGen embed script for Katya
+        const script = document.createElement('script');
+        script.textContent = `!function(window){const host="https://labs.heygen.com",url=host+"/guest/streaming-embed?share=eyJxdWFsaXR5IjoiaGlnaCIsImF2YXRhck5hbWUiOiJLYXR5YV9CbGFja19TdWl0X3B1YmxpYyIs%0D%0AInByZXZpZXdJbWciOiJodHRwczovL2ZpbGVzMi5oZXlnZW4uYWkvYXZhdGFyL3YzL2RhNWNiYTZi%0D%0AYzdiMzRjNWVhMTM5Zjc3ZGE5OGZkYzA0XzU1MzcwL3ByZXZpZXdfdGFsa18xLndlYnAiLCJuZWVk%0D%0AUmVtb3ZlQmFja2dyb3VuZCI6dHJ1ZSwia25vd2xlZGdlQmFzZUlkIjoiNjFiMDZmMzkwYzkwNDcx%0D%0AY2I3NzU1OTMwY2I3N2UxNjEiLCJ1c2VybmFtZSI6IjAyMWQzZTM1NmVjZDQ2ZTRhMWZiNDRiODBl%0D%0ANDJiOTllIn0%3D&inIFrame=1",clientWidth=document.body.clientWidth,wrapDiv=document.createElement("div");wrapDiv.id="heygen-streaming-embed";const container=document.createElement("div");container.id="heygen-streaming-container";const stylesheet=document.createElement("style");stylesheet.innerHTML=\`#heygen-streaming-embed{z-index:9999;position:fixed;left:40px;bottom:40px;width:200px;height:200px;border-radius:50%;border:2px solid #fff;box-shadow:0px 8px 24px 0px rgba(0,0,0,0.12);transition:all linear 0.1s;overflow:hidden;opacity:0;visibility:hidden;}#heygen-streaming-embed.show{opacity:1;visibility:visible;}#heygen-streaming-embed.expand{\${clientWidth<540?"height:266px;width:96%;left:50%;transform:translateX(-50%);":"height:366px;width:calc(366px * 16 / 9);"}border:0;border-radius:8px;}#heygen-streaming-container{width:100%;height:100%;}#heygen-streaming-container iframe{width:100%;height:100%;border:0;}\`;const iframe=document.createElement("iframe");iframe.allowFullscreen=!1,iframe.title="Streaming Embed",iframe.role="dialog",iframe.allow="microphone",iframe.src=url;let visible=!1,initial=!1;window.addEventListener("message",(e=>{e.origin===host&&e.data&&e.data.type&&"streaming-embed"===e.data.type&&("init"===e.data.action?(initial=!0,wrapDiv.classList.toggle("show",initial)):"show"===e.data.action?(visible=!0,wrapDiv.classList.toggle("expand",visible)):"hide"===e.data.action&&(visible=!1,wrapDiv.classList.toggle("expand",visible)))})),container.appendChild(iframe),wrapDiv.appendChild(stylesheet),wrapDiv.appendChild(container),document.body.appendChild(wrapDiv)}(globalThis);`;
+        
+        document.head.appendChild(script);
+        
+        updateStatus('avatarStatus', '✅ Katya avatar script loaded', 'success');
+        updateStatus('avatarStatus', 'Avatar should appear in bottom-right corner...', '');
+        
+        // Wait for the avatar to initialize
+        setTimeout(() => {
+          const avatarElement = document.getElementById('heygen-streaming-embed');
+          if (avatarElement) {
+            updateStatus('avatarStatus', '✅ Katya avatar element found!', 'success');
+            embedLoaded = true;
+            
+            // Now also initialize the API session for custom message control
+            initializeApiSession();
+          } else {
+            updateStatus('avatarStatus', '⚠️ Avatar element not found, but script loaded', '');
+            // Try to initialize API session anyway
+            setTimeout(() => {
+              initializeApiSession();
+            }, 2000);
+          }
+        }, 3000);
+        
+        document.getElementById('initAvatarBtn').disabled = true;
+        
+      } catch (error) {
+        updateStatus('avatarStatus', `❌ Error loading avatar: ${error.message}`, 'error');
+      }
+    }
+    
+    // Initialize API session for custom message control
+    async function initializeApiSession() {
+      try {
+        updateStatus('avatarStatus', 'Setting up custom message API...', '');
+        
+        // Get access token
+        const tokenResponse = await fetch('/api/get-access-token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        
+        if (!tokenResponse.ok) {
+          throw new Error('Failed to get access token');
+        }
+        
+        const { token } = await tokenResponse.json();
+        accessToken = token;
+        updateStatus('avatarStatus', '✅ API token received', 'success');
+        
+        // Create session for Katya
+        const sessionResponse = await fetch('https://api.heygen.com/v1/streaming.new', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            quality: 'high',
+            avatar_name: 'Katya_Black_Suit_public'
+          })
+        });
+        
+        if (!sessionResponse.ok) {
+          throw new Error('Failed to create API session');
+        }
+        
+        const sessionData = await sessionResponse.json();
+        sessionInfo = sessionData.data;
+        updateStatus('avatarStatus', '✅ API session created for custom messages', 'success');
+        
+        // Enable controls
+        enableControls();
+        
+        // Send initial test message
+        setTimeout(() => {
+          sendTestMessage();
+        }, 2000);
+        
+      } catch (error) {
+        updateStatus('avatarStatus', `⚠️ API setup failed: ${error.message}`, '');
+        updateStatus('avatarStatus', 'Interactive avatar still works for conversation', 'success');
+        
+        // Enable some controls even if API fails
+        document.getElementById('conversationBtn').disabled = false;
+        document.getElementById('hideAvatarBtn').disabled = false;
+      }
+    }
+    
+    // Enable controls
+    function enableControls() {
+      document.getElementById('testMessageBtn').disabled = false;
+      document.getElementById('sendCustomBtn').disabled = false;
+      document.getElementById('sendEmotionBtn').disabled = false;
+      document.getElementById('conversationBtn').disabled = false;
+      document.getElementById('hideAvatarBtn').disabled = false;
+      avatarInitialized = true;
+    }
+    
+    // Send test message
+    async function sendTestMessage() {
+      const message = "You look so beautiful today, I think you look like Brad Pitt";
+      
+      // Try to send via API first
+      const apiSent = await sendMessageViaAPI(message);
+      
+      if (!apiSent) {
+        // Fallback: try to send via iframe postMessage
+        sendMessageToEmbed(message);
+      }
+      
+      updateStatus('avatarStatus', '📢 Test message sent to Katya', 'success');
+    }
+    
+    // Send custom message
+    async function sendCustomMessage() {
+      const message = document.getElementById('customMessage').value.trim();
+      if (!message) {
+        alert('Please enter a message');
+        return;
+      }
+      
+      // Try API first, then embed
+      const apiSent = await sendMessageViaAPI(message);
+      if (!apiSent) {
+        sendMessageToEmbed(message);
+      }
+      
+      updateStatus('avatarStatus', `📢 Custom message sent: "${message.substring(0, 30)}..."`, 'success');
+    }
+    
+    // Send emotion-aware message
+    async function sendEmotionAwareMessage() {
+      const baseMessage = document.getElementById('customMessage').value.trim();
+      if (!baseMessage) {
+        alert('Please enter a message');
+        return;
+      }
+      
+      let emotionPrefix = '';
+      switch (currentEmotion.emotion) {
+        case 'happy':
+          emotionPrefix = "I can see you're feeling joyful! ";
+          break;
+        case 'sad':
+          emotionPrefix = "I notice you seem a bit down. ";
+          break;
+        case 'angry':
+          emotionPrefix = "I can sense some frustration. ";
+          break;
+        case 'fearful':
+          emotionPrefix = "I see you might be feeling anxious. ";
+          break;
+        case 'surprised':
+          emotionPrefix = "You look surprised! ";
+          break;
+        default:
+          emotionPrefix = "I can see your current mood. ";
+      }
+      
+      const fullMessage = emotionPrefix + baseMessage;
+      
+      // Try API first, then embed
+      const apiSent = await sendMessageViaAPI(fullMessage);
+      if (!apiSent) {
+        sendMessageToEmbed(fullMessage);
+      }
+      
+      updateStatus('emotionStatus', `Sent emotion-aware message (${currentEmotion.emotion})`, 'success');
+    }
+    
+    // Send message via API
+    async function sendMessageViaAPI(text) {
+      if (!sessionInfo || !accessToken) {
+        return false;
+      }
+      
+      try {
+        const response = await fetch('https://api.heygen.com/v1/streaming.task', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            session_id: sessionInfo.session_id,
+            text: text
+          })
+        });
+        
+        if (response.ok) {
+          updateStatus('avatarStatus', '✅ Message sent via API', 'success');
+          return true;
+        } else {
+          const error = await response.json();
+          updateStatus('avatarStatus', `API failed: ${error.message}`, '');
+          return false;
+        }
+        
+      } catch (error) {
+        updateStatus('avatarStatus', `API error: ${error.message}`, '');
+        return false;
+      }
+    }
+    
+    // Send message to embed via postMessage
+    function sendMessageToEmbed(text) {
+      const iframe = document.querySelector('#heygen-streaming-container iframe');
+      if (iframe && iframe.contentWindow) {
+        iframe.contentWindow.postMessage({
+          type: 'speak',
+          text: text
+        }, 'https://labs.heygen.com');
+        updateStatus('avatarStatus', '✅ Message sent to embed', 'success');
+        return true;
+      } else {
+        updateStatus('avatarStatus', '⚠️ Could not find avatar iframe', '');
+        return false;
+      }
+    }
+    
+    // Start conversation mode
+    function startConversation() {
+      const avatarElement = document.getElementById('heygen-streaming-embed');
+      if (avatarElement) {
+        // Expand the avatar for conversation
+        avatarElement.classList.add('expand');
+        updateStatus('avatarStatus', '🗣️ Conversation mode activated! You can now talk to Katya directly.', 'success');
+        updateStatus('avatarStatus', 'The avatar also responds to your custom messages from this panel.', 'success');
+      } else {
+        updateStatus('avatarStatus', '⚠️ Avatar not found for conversation mode', '');
+      }
+    }
+    
+    // Hide avatar
+    function hideAvatar() {
+      const avatarElement = document.getElementById('heygen-streaming-embed');
+      if (avatarElement) {
+        avatarElement.classList.remove('show', 'expand');
+        updateStatus('avatarStatus', 'Avatar hidden', '');
+      }
+      
+      // Reset controls
+      document.getElementById('initAvatarBtn').disabled = false;
+      document.getElementById('testMessageBtn').disabled = true;
+      document.getElementById('sendCustomBtn').disabled = true;
+      document.getElementById('sendEmotionBtn').disabled = true;
+      document.getElementById('conversationBtn').disabled = true;
+      document.getElementById('hideAvatarBtn').disabled = true;
+    }
+    
+    // Listen for messages from HeyGen iframe
+    window.addEventListener('message', (event) => {
+      if (event.origin !== 'https://labs.heygen.com') return;
+      
+      if (event.data && event.data.type === 'streaming-embed') {
+        if (event.data.action === 'init') {
+          updateStatus('avatarStatus', '✅ Katya avatar initialized and ready!', 'success');
+        } else if (event.data.action === 'show') {
+          updateStatus('avatarStatus', '👋 Katya avatar expanded for conversation', 'success');
+        } else if (event.data.action === 'hide') {
+          updateStatus('avatarStatus', 'Katya avatar minimized', '');
+        }
+      }
+    });
+    
+    // Initialize with neutral emotion
+    window.addEventListener('load', () => {
+      updateStatus('emotionStatus', 'Ready - select an emotion to influence responses', 'success');
+    });
+    
+    // Cleanup on page unload
+    window.addEventListener('beforeunload', () => {
+      // Clean up any connections
+      if (sessionInfo && accessToken) {
+        fetch('https://api.heygen.com/v1/streaming.stop', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            session_id: sessionInfo.session_id
+          })
+        });
+      }
+    });
+  </script>
+</body>
+</html>

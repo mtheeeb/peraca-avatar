@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simple Whisper Test - Show Transcription</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 50px auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    .container {
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    button {
+      padding: 15px 30px;
+      margin: 10px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    .record-btn {
+      background: #4CAF50;
+      color: white;
+      width: 200px;
+    }
+    .record-btn.recording {
+      background: #f44336;
+    }
+    .test-btn {
+      background: #2196F3;
+      color: white;
+    }
+    .status {
+      background: #f0f0f0;
+      padding: 15px;
+      border-radius: 5px;
+      margin: 15px 0;
+      font-family: monospace;
+      white-space: pre-wrap;
+    }
+    .error {
+      background: #ffebee;
+      color: #c62828;
+    }
+    .success {
+      background: #e8f5e9;
+      color: #2e7d32;
+    }
+    .transcription {
+      background: #e3f2fd;
+      border: 3px solid #2196F3;
+      padding: 20px;
+      border-radius: 10px;
+      margin: 20px 0;
+      font-size: 18px;
+      font-weight: bold;
+      text-align: center;
+    }
+    .transcription.empty {
+      background: #fff3e0;
+      border-color: #ff9800;
+      color: #e65100;
+    }
+    .audio-info {
+      background: #f3e5f5;
+      padding: 10px;
+      border-radius: 5px;
+      margin: 10px 0;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Whisper API Test - Show What You Said</h1>
+    
+    <button class="test-btn" onclick="testWhisperConnection()">Test Whisper Connection</button>
+    
+    <br><br>
+    
+    <button class="record-btn" id="recordBtn" onclick="toggleRecording()">🎤 Start Recording</button>
+    
+    <div class="status" id="status">Ready to test Whisper API...</div>
+    
+    <div class="transcription" id="transcription" style="display: none;">
+      <h3>What Whisper Heard:</h3>
+      <div id="transcriptionText">No transcription yet...</div>
+    </div>
+    
+    <div class="audio-info" id="audioInfo" style="display: none;">
+      Audio details will appear here...
+    </div>
+    
+    <div class="status" id="result">Results will appear here...</div>
+  </div>
+
+  <script>
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let isRecording = false;
+    let recordingStartTime = null;
+    
+    function updateStatus(message, type = '') {
+      const statusElement = document.getElementById('status');
+      statusElement.textContent = new Date().toLocaleTimeString() + ': ' + message;
+      statusElement.className = 'status ' + type;
+      console.log(message);
+    }
+    
+    function updateResult(message, type = '') {
+      const resultElement = document.getElementById('result');
+      resultElement.textContent = message;
+      resultElement.className = 'status ' + type;
+      console.log('Result:', message);
+    }
+    
+    function showTranscription(text) {
+      const transcriptionDiv = document.getElementById('transcription');
+      const transcriptionText = document.getElementById('transcriptionText');
+      
+      transcriptionDiv.style.display = 'block';
+      
+      if (text && text.trim()) {
+        transcriptionText.textContent = '"' + text + '"';
+        transcriptionDiv.className = 'transcription';
+      } else {
+        transcriptionText.textContent = 'No speech detected or transcription was empty';
+        transcriptionDiv.className = 'transcription empty';
+      }
+    }
+    
+    function showAudioInfo(info) {
+      const audioInfoDiv = document.getElementById('audioInfo');
+      audioInfoDiv.style.display = 'block';
+      audioInfoDiv.innerHTML = `
+        <strong>Audio Info:</strong><br>
+        Size: ${info.size} bytes<br>
+        Type: ${info.type}<br>
+        Duration: ${info.duration}ms<br>
+        Chunks collected: ${info.chunks}
+      `;
+    }
+    
+    async function testWhisperConnection() {
+      updateStatus('Testing Whisper API connection...');
+      
+      try {
+        const response = await fetch('/api/whisper-transcribe', {
+          method: 'POST',
+          body: new FormData()
+        });
+        
+        const result = await response.json();
+        
+        if (response.status === 400 && result.error === 'No audio file provided') {
+          updateStatus('✅ Whisper endpoint found and responding correctly!', 'success');
+          updateResult('Endpoint test passed - ready for audio files', 'success');
+        } else {
+          updateStatus('❌ Unexpected response from Whisper endpoint', 'error');
+          updateResult(JSON.stringify(result, null, 2), 'error');
+        }
+        
+      } catch (error) {
+        updateStatus('❌ Failed to connect to Whisper endpoint: ' + error.message, 'error');
+        updateResult('Connection error: ' + error.message, 'error');
+      }
+    }
+    
+    async function toggleRecording() {
+      if (!isRecording) {
+        await startRecording();
+      } else {
+        stopRecording();
+      }
+    }
+    
+    async function startRecording() {
+      try {
+        updateStatus('Requesting microphone access...');
+        
+        const stream = await navigator.mediaDevices.getUserMedia({ 
+          audio: {
+            sampleRate: 44100,
+            channelCount: 1,
+            echoCancellation: true,
+            noiseSuppression: true
+          }
+        });
+        
+        updateStatus('✅ Microphone access granted, starting recording...', 'success');
+        
+        const options = {
+          mimeType: 'audio/webm;codecs=opus'
+        };
+        
+        if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+          options.mimeType = 'audio/webm';
+          if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+            delete options.mimeType;
+          }
+        }
+        
+        mediaRecorder = new MediaRecorder(stream, options);
+        audioChunks = [];
+        recordingStartTime = Date.now();
+        
+        mediaRecorder.ondataavailable = (event) => {
+          if (event.data.size > 0) {
+            audioChunks.push(event.data);
+            console.log('📊 Audio chunk received, size:', event.data.size);
+          }
+        };
+        
+        mediaRecorder.onstop = async () => {
+          const duration = Date.now() - recordingStartTime;
+          updateStatus('🛑 Recording stopped, processing audio...');
+          
+          const audioBlob = new Blob(audioChunks, { 
+            type: mediaRecorder.mimeType || 'audio/webm' 
+          });
+          
+          const audioInfo = {
+            size: audioBlob.size,
+            type: audioBlob.type,
+            duration: duration,
+            chunks: audioChunks.length
+          };
+          
+          showAudioInfo(audioInfo);
+          
+          console.log('🎵 Final audio blob:', audioInfo);
+          
+          if (audioBlob.size === 0) {
+            updateStatus('❌ Error: No audio data captured', 'error');
+            showTranscription('');
+            return;
+          }
+          
+          if (audioBlob.size < 1000) {
+            updateStatus('⚠️ Warning: Very small audio file, may not transcribe well', 'error');
+          }
+          
+          await sendToWhisper(audioBlob);
+          
+          stream.getTracks().forEach(track => track.stop());
+        };
+        
+        mediaRecorder.start(250); // Collect data every 250ms
+        isRecording = true;
+        
+        const recordBtn = document.getElementById('recordBtn');
+        recordBtn.textContent = '🛑 Stop Recording';
+        recordBtn.classList.add('recording');
+        
+        updateStatus('🎤 Recording... (speak clearly and stop when done)', 'success');
+        
+      } catch (error) {
+        updateStatus('❌ Failed to start recording: ' + error.message, 'error');
+        console.error('Recording error:', error);
+      }
+    }
+    
+    function stopRecording() {
+      if (mediaRecorder && isRecording) {
+        mediaRecorder.stop();
+        isRecording = false;
+        
+        const recordBtn = document.getElementById('recordBtn');
+        recordBtn.textContent = '🎤 Start Recording';
+        recordBtn.classList.remove('recording');
+      }
+    }
+    
+    async function sendToWhisper(audioBlob) {
+      try {
+        updateStatus('📤 Sending audio to Whisper API...');
+        
+        const formData = new FormData();
+        formData.append('audio', audioBlob, 'recording.webm');
+        
+        console.log('📤 Sending to Whisper:', {
+          blobSize: audioBlob.size,
+          blobType: audioBlob.type
+        });
+        
+        const response = await fetch('/api/whisper-transcribe', {
+          method: 'POST',
+          body: formData
+        });
+        
+        console.log('📥 Whisper response status:', response.status);
+        
+        const result = await response.json();
+        console.log('📝 Whisper result:', result);
+        
+        if (result.success) {
+          updateStatus('✅ Transcription successful!', 'success');
+          showTranscription(result.text);
+          updateResult('✅ SUCCESS: Whisper API is working correctly!\n\nTranscribed: "' + result.text + '"', 'success');
+        } else {
+          updateStatus('❌ Transcription failed: ' + result.error, 'error');
+          showTranscription('');
+          updateResult('❌ ERROR: ' + result.error + '\n\nDetails: ' + JSON.stringify(result, null, 2), 'error');
+        }
+        
+      } catch (error) {
+        updateStatus('❌ Failed to send audio to Whisper: ' + error.message, 'error');
+        showTranscription('');
+        updateResult('❌ NETWORK ERROR: ' + error.message, 'error');
+        console.error('Whisper send error:', error);
+      }
+    }
+  </script>
+</body>
+</html>

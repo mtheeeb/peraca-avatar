@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HeyGen Streaming Avatar - Simple Demo</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    
+    .container {
+      background: white;
+      border-radius: 10px;
+      padding: 30px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    h1 {
+      color: #333;
+      text-align: center;
+    }
+    
+    .video-container {
+      position: relative;
+      width: 100%;
+      max-width: 640px;
+      margin: 20px auto;
+      background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    
+    #avatarVideo {
+      width: 100%;
+      height: 480px;
+      object-fit: cover;
+    }
+    
+    .controls {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin: 20px 0;
+      flex-wrap: wrap;
+    }
+    
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    
+    button:hover {
+      background: #0056b3;
+    }
+    
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    
+    .status {
+      text-align: center;
+      margin: 20px 0;
+      padding: 10px;
+      border-radius: 5px;
+      background: #f0f0f0;
+    }
+    
+    .status.error {
+      background: #fee;
+      color: #c00;
+    }
+    
+    .status.success {
+      background: #efe;
+      color: #060;
+    }
+    
+    .chat-container {
+      max-width: 640px;
+      margin: 20px auto;
+    }
+    
+    .chat-input {
+      display: flex;
+      gap: 10px;
+    }
+    
+    #messageInput {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 16px;
+    }
+    
+    .emotion-display {
+      text-align: center;
+      margin: 20px 0;
+      padding: 15px;
+      background: #e3f2fd;
+      border-radius: 10px;
+    }
+    
+    .emotion-display h3 {
+      margin: 0 0 10px 0;
+      color: #1976d2;
+    }
+    
+    #currentEmotion {
+      font-size: 24px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🤖 HeyGen Streaming Avatar Demo</h1>
+    
+    <div class="status" id="status">Ready to initialize...</div>
+    
+    <div class="controls">
+      <button id="initBtn" onclick="initializeAvatar()">Initialize Avatar</button>
+      <button id="testBtn" onclick="testSpeak()" disabled>Test Speech</button>
+      <button id="emotionBtn" onclick="testEmotionResponse()" disabled>Test Emotion Response</button>
+      <button id="stopBtn" onclick="stopAvatar()" disabled>Stop Avatar</button>
+    </div>
+    
+    <div class="video-container">
+      <video id="avatarVideo" autoplay playsinline></video>
+    </div>
+    
+    <div class="emotion-display">
+      <h3>Current Emotion Context</h3>
+      <div id="currentEmotion">Neutral (50%)</div>
+    </div>
+    
+    <div class="chat-container">
+      <div class="chat-input">
+        <input type="text" id="messageInput" placeholder="Type a message..." disabled>
+        <button id="sendBtn" onclick="sendMessage()" disabled>Send</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Global variables
+    let peerConnection = null;
+    let dataChannel = null;
+    let sessionInfo = null;
+    let currentEmotion = { emotion: 'neutral', intensity: 50 };
+    
+    // Update status display
+    function updateStatus(message, type = '') {
+      const statusEl = document.getElementById('status');
+      statusEl.textContent = message;
+      statusEl.className = 'status ' + type;
+      console.log('Status:', message);
+    }
+    
+    // Initialize Avatar
+    async function initializeAvatar() {
+      try {
+        updateStatus('Getting access token...', '');
+        
+        // Get access token from server
+        const tokenResponse = await fetch('/api/get-access-token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        
+        if (!tokenResponse.ok) {
+          const error = await tokenResponse.json();
+          throw new Error(error.details || 'Failed to get access token');
+        }
+        
+        const { token } = await tokenResponse.json();
+        updateStatus('Token received, creating session...', '');
+        
+        // Create new session with HeyGen API
+        const sessionResponse = await fetch('https://api.heygen.com/v1/streaming.new', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            quality: 'medium',
+            avatar_name: 'anna_public_3_20240108',
+            voice: {
+              voice_id: '077ab11b14f04ce0b49b5f6e5cc20979'
+            }
+          })
+        });
+        
+        if (!sessionResponse.ok) {
+          throw new Error('Failed to create session');
+        }
+        
+        sessionInfo = await sessionResponse.json();
+        console.log('Session created:', sessionInfo);
+        
+        updateStatus('Session created, establishing connection...', '');
+        
+        // Set up WebRTC connection
+        await setupWebRTC();
+        
+      } catch (error) {
+        console.error('Initialization error:', error);
+        updateStatus(`Error: ${error.message}`, 'error');
+      }
+    }
+    
+    // Set up WebRTC connection
+    async function setupWebRTC() {
+      try {
+        // Create peer connection
+        peerConnection = new RTCPeerConnection({
+          iceServers: sessionInfo.data.ice_servers || []
+        });
+        
+        // Set up data channel for sending commands
+        dataChannel = peerConnection.createDataChannel('data');
+        dataChannel.onopen = () => {
+          console.log('Data channel opened');
+          enableControls();
+          updateStatus('Connected! Avatar ready.', 'success');
+        };
+        
+        // Handle incoming video stream
+        peerConnection.ontrack = (event) => {
+          console.log('Received video track');
+          const video = document.getElementById('avatarVideo');
+          video.srcObject = event.streams[0];
+        };
+        
+        // Create offer
+        const offer = await peerConnection.createOffer();
+        await peerConnection.setLocalDescription(offer);
+        
+        // Send offer to HeyGen
+        const startResponse = await fetch('https://api.heygen.com/v1/streaming.start', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${sessionInfo.data.access_token}`
+          },
+          body: JSON.stringify({
+            session_id: sessionInfo.data.session_id,
+            sdp: {
+              type: 'offer',
+              sdp: offer.sdp
+            }
+          })
+        });
+        
+        if (!startResponse.ok) {
+          throw new Error('Failed to start streaming');
+        }
+        
+        const answer = await startResponse.json();
+        await peerConnection.setRemoteDescription(new RTCSessionDescription({
+          type: 'answer',
+          sdp: answer.data.sdp.sdp
+        }));
+        
+        console.log('WebRTC connection established');
+        
+      } catch (error) {
+        console.error('WebRTC setup error:', error);
+        updateStatus(`Connection error: ${error.message}`, 'error');
+      }
+    }
+    
+    // Enable controls
+    function enableControls() {
+      document.getElementById('testBtn').disabled = false;
+      document.getElementById('emotionBtn').disabled = false;
+      document.getElementById('stopBtn').disabled = false;
+      document.getElementById('messageInput').disabled = false;
+      document.getElementById('sendBtn').disabled = false;
+      document.getElementById('initBtn').disabled = true;
+    }
+    
+    // Test speak
+    function testSpeak() {
+      if (!dataChannel || dataChannel.readyState !== 'open') {
+        updateStatus('Data channel not ready', 'error');
+        return;
+      }
+      
+      const testMessage = "Hello! I'm your PERACA avatar. I can respond to your emotions in real-time.";
+      sendCommand('speak', { text: testMessage });
+      updateStatus('Speaking test message...', '');
+    }
+    
+    // Test emotion response
+    function testEmotionResponse() {
+      // Simulate different emotions
+      const emotions = ['joy', 'sadness', 'anger', 'fear', 'surprise'];
+      const randomEmotion = emotions[Math.floor(Math.random() * emotions.length)];
+      const intensity = 70 + Math.floor(Math.random() * 30);
+      
+      currentEmotion = { emotion: randomEmotion, intensity };
+      updateEmotionDisplay();
+      
+      const emotionResponses = {
+        joy: "I can see you're very happy! Your positive energy is wonderful!",
+        sadness: "I notice you're feeling down. I'm here to support you.",
+        anger: "I understand you're frustrated. Let's work through this together.",
+        fear: "I sense some anxiety. Remember, you're safe here with me.",
+        surprise: "Oh! Something unexpected happened! Tell me more about it."
+      };
+      
+      const response = emotionResponses[randomEmotion];
+      sendCommand('speak', { 
+        text: response,
+        emotion: randomEmotion,
+        intensity: intensity
+      });
+      
+      updateStatus(`Testing ${randomEmotion} emotion response...`, '');
+    }
+    
+    // Send message with emotion context
+    function sendMessage() {
+      const input = document.getElementById('messageInput');
+      const message = input.value.trim();
+      
+      if (!message || !dataChannel || dataChannel.readyState !== 'open') return;
+      
+      // Create emotion-aware response
+      let response = '';
+      
+      if (currentEmotion.intensity > 60) {
+        switch (currentEmotion.emotion) {
+          case 'joy':
+            response = "I'm glad to see you're in a good mood! ";
+            break;
+          case 'sadness':
+            response = "I can see this is difficult for you. ";
+            break;
+          case 'anger':
+            response = "I understand your frustration. ";
+            break;
+          case 'fear':
+            response = "Let's take a deep breath together. ";
+            break;
+        }
+      }
+      
+      response += `Regarding your message: "${message}", let me help you with that.`;
+      
+      sendCommand('speak', { 
+        text: response,
+        emotion: currentEmotion.emotion,
+        intensity: currentEmotion.intensity
+      });
+      
+      input.value = '';
+      updateStatus('Message sent with emotion context', '');
+    }
+    
+    // Send command to avatar
+    function sendCommand(action, data) {
+      if (!dataChannel || dataChannel.readyState !== 'open') {
+        console.error('Data channel not ready');
+        return;
+      }
+      
+      const command = {
+        type: 'command',
+        action: action,
+        data: data,
+        timestamp: Date.now()
+      };
+      
+      console.log('Sending command:', command);
+      dataChannel.send(JSON.stringify(command));
+    }
+    
+    // Update emotion display
+    function updateEmotionDisplay() {
+      const display = document.getElementById('currentEmotion');
+      const emoji = {
+        neutral: '😐',
+        joy: '😊',
+        sadness: '😢',
+        anger: '😠',
+        fear: '😰',
+        surprise: '😲'
+      };
+      
+      display.textContent = `${emoji[currentEmotion.emotion] || '😐'} ${currentEmotion.emotion} (${currentEmotion.intensity}%)`;
+      display.style.color = currentEmotion.intensity > 70 ? '#d32f2f' : '#1976d2';
+    }
+    
+    // Stop avatar
+    async function stopAvatar() {
+      try {
+        if (dataChannel) {
+          dataChannel.close();
+        }
+        if (peerConnection) {
+          peerConnection.close();
+        }
+        
+        if (sessionInfo) {
+          await fetch('https://api.heygen.com/v1/streaming.stop', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${sessionInfo.data.access_token}`
+            },
+            body: JSON.stringify({
+              session_id: sessionInfo.data.session_id
+            })
+          });
+        }
+        
+        updateStatus('Avatar stopped', '');
+        location.reload();
+        
+      } catch (error) {
+        console.error('Error stopping avatar:', error);
+      }
+    }
+    
+    // Simulate emotion changes
+    setInterval(() => {
+      if (Math.random() < 0.3) { // 30% chance to change emotion
+        const emotions = ['neutral', 'joy', 'sadness', 'anger', 'fear', 'surprise'];
+        currentEmotion = {
+          emotion: emotions[Math.floor(Math.random() * emotions.length)],
+          intensity: 30 + Math.floor(Math.random() * 70)
+        };
+        updateEmotionDisplay();
+      }
+    }, 5000);
+    
+    // Enter key support
+    document.getElementById('messageInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        sendMessage();
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minimal HeyGen Streaming Test</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 600px;
+      margin: 50px auto;
+      padding: 20px;
+    }
+    
+    button {
+      padding: 15px 30px;
+      font-size: 18px;
+      margin: 10px;
+      cursor: pointer;
+    }
+    
+    #log {
+      margin-top: 20px;
+      padding: 20px;
+      background: #f0f0f0;
+      border-radius: 5px;
+      font-family: monospace;
+      white-space: pre-wrap;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+    
+    .success { color: green; }
+    .error { color: red; }
+  </style>
+</head>
+<body>
+  <h1>Minimal HeyGen Streaming Test</h1>
+  
+  <button onclick="testMinimal()">Test Minimal Streaming</button>
+  
+  <div id="log"></div>
+
+  <script>
+    function log(message, type = '') {
+      const logEl = document.getElementById('log');
+      const className = type ? ' class="${type}"' : '';
+      logEl.innerHTML += '<div' + className + '>' + new Date().toLocaleTimeString() + ' - ' + message + '</div>';
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+    
+    async function testMinimal() {
+      log('Starting minimal test...');
+      
+      try {
+        // Step 1: Get token
+        log('Getting token...');
+        const tokenRes = await fetch('/api/get-access-token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        
+        const { token } = await tokenRes.json();
+        log('Token received', 'success');
+        
+        // Step 2: Create session with most basic config
+        log('Creating session with minimal config...');
+        const sessionRes = await fetch('https://api.heygen.com/v1/streaming.new', {
+          method: 'POST',
+          headers: {
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            quality: 'low',  // Use lowest quality
+            avatar_name: 'default'  // Use default avatar
+          })
+        });
+        
+        const sessionData = await sessionRes.json();
+        
+        if (!sessionRes.ok) {
+          throw new Error('Session creation failed: ' + sessionData.message + ' (Code: ' + sessionData.code + ')');
+        }
+        
+        log('Session created!', 'success');
+        log('Session ID: ' + sessionData.data.session_id);
+        log('Streaming avatar is working!', 'success');
+        
+        // Clean up
+        log('Cleaning up session...');
+        await fetch('https://api.heygen.com/v1/streaming.stop', {
+          method: 'POST',
+          headers: {
+            'Authorization': 'Bearer ' + token,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            session_id: sessionData.data.session_id
+          })
+        });
+        
+        log('Session closed', 'success');
+        log('✅ Everything works! You can use streaming avatars.', 'success');
+        
+      } catch (error) {
+        log('Error: ' + error.message, 'error');
+        
+        if (error.message.includes('10004')) {
+          log('\nSuggestions:', 'error');
+          log('1. Wait 5-10 minutes and try again', 'error');
+          log('2. Check HeyGen dashboard for stuck sessions', 'error');
+          log('3. Contact HeyGen support if issue persists', 'error');
+        }
+      }
+    }
+  </script>
+</body>
+</html>

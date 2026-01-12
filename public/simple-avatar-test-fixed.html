@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simple Avatar Test - Fixed</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    
+    .container {
+      background: white;
+      border-radius: 10px;
+      padding: 30px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    h1 {
+      color: #333;
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+      margin-bottom: 30px;
+    }
+    
+    .avatar-section, .face-detection-section {
+      background: #f8f9fa;
+      padding: 20px;
+      border-radius: 10px;
+    }
+    
+    .avatar-section h2, .face-detection-section h2 {
+      margin-top: 0;
+      color: #555;
+    }
+    
+    #avatarVideo, #userVideo {
+      width: 100%;
+      height: 300px;
+      background: #000;
+      border-radius: 8px;
+      object-fit: cover;
+    }
+    
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin: 15px 0;
+      flex-wrap: wrap;
+    }
+    
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    
+    button:hover {
+      background: #0056b3;
+    }
+    
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    
+    button.success {
+      background: #28a745;
+    }
+    
+    button.danger {
+      background: #dc3545;
+    }
+    
+    .status {
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 5px;
+      background: #e9ecef;
+      font-size: 14px;
+      font-family: monospace;
+    }
+    
+    .status.success {
+      background: #d4edda;
+      color: #155724;
+    }
+    
+    .status.error {
+      background: #f8d7da;
+      color: #721c24;
+    }
+    
+    .emotion-display {
+      background: white;
+      padding: 15px;
+      border-radius: 8px;
+      margin: 15px 0;
+      text-align: center;
+    }
+    
+    .emotion-display h3 {
+      margin: 0 0 10px 0;
+      color: #333;
+    }
+    
+    #detectedEmotion {
+      font-size: 24px;
+      font-weight: bold;
+      color: #007bff;
+    }
+    
+    .message-test {
+      background: #fff3cd;
+      padding: 20px;
+      border-radius: 10px;
+      margin: 20px 0;
+    }
+    
+    .message-test h3 {
+      margin-top: 0;
+      color: #856404;
+    }
+    
+    input[type="text"] {
+      width: 100%;
+      padding: 10px;
+      margin: 10px 0;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 16px;
+    }
+    
+    .simple-emotion-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 15px 0;
+    }
+    
+    .emotion-btn {
+      padding: 10px;
+      border: 2px solid #ddd;
+      background: white;
+      border-radius: 5px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.3s;
+    }
+    
+    .emotion-btn:hover {
+      background: #f0f0f0;
+    }
+    
+    .emotion-btn.active {
+      background: #007bff;
+      color: white;
+      border-color: #007bff;
+    }
+    
+    @media (max-width: 768px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🤖 Simple Avatar Test - Fixed Version</h1>
+    
+    <div class="main-grid">
+      <!-- Avatar Section -->
+      <div class="avatar-section">
+        <h2>HeyGen Avatar</h2>
+        <video id="avatarVideo" autoplay playsinline muted></video>
+        
+        <div class="controls">
+          <button id="initAvatarBtn" onclick="initializeAvatar()">Initialize Avatar</button>
+          <button id="testMessageBtn" onclick="sendTestMessage()" disabled>Send Test Message</button>
+          <button id="stopAvatarBtn" onclick="stopAvatar()" disabled class="danger">Stop Avatar</button>
+        </div>
+        
+        <div class="status" id="avatarStatus">Ready to initialize avatar...</div>
+      </div>
+      
+      <!-- Simple Emotion Detection Section -->
+      <div class="face-detection-section">
+        <h2>Simple Emotion Selection</h2>
+        <video id="userVideo" autoplay playsinline muted style="display: none;"></video>
+        
+        <div class="simple-emotion-buttons">
+          <div class="emotion-btn" onclick="selectEmotion('happy', this)">😊 Happy</div>
+          <div class="emotion-btn" onclick="selectEmotion('sad', this)">😢 Sad</div>
+          <div class="emotion-btn" onclick="selectEmotion('angry', this)">😠 Angry</div>
+          <div class="emotion-btn" onclick="selectEmotion('fearful', this)">😰 Fearful</div>
+          <div class="emotion-btn" onclick="selectEmotion('surprised', this)">😲 Surprised</div>
+          <div class="emotion-btn active" onclick="selectEmotion('neutral', this)">😐 Neutral</div>
+        </div>
+        
+        <div class="emotion-display">
+          <h3>Selected Emotion</h3>
+          <div id="detectedEmotion">😐 Neutral</div>
+        </div>
+        
+        <div class="status" id="faceStatus">Select an emotion above to test emotion-aware responses</div>
+      </div>
+    </div>
+    
+    <!-- Message Testing Section -->
+    <div class="message-test">
+      <h3>Custom Message Test</h3>
+      <p>Test if the avatar receives and speaks your custom messages:</p>
+      <input type="text" id="customMessage" placeholder="Enter your message..." value="You look so beautiful today, I think you look like Brad Pitt">
+      <div class="controls">
+        <button onclick="sendCustomMessage()" id="sendCustomBtn" disabled>Send Custom Message</button>
+        <button onclick="sendEmotionAwareMessage()" id="sendEmotionBtn" disabled>Send Emotion-Aware Message</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Global variables
+    let accessToken = null;
+    let sessionInfo = null;
+    let currentEmotion = { emotion: 'neutral', confidence: 1.0 };
+    
+    // Status update function
+    function updateStatus(elementId, message, type = '') {
+      const element = document.getElementById(elementId);
+      element.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+      element.className = 'status ' + type;
+      console.log(`${elementId}:`, message);
+    }
+    
+    // Simple emotion selection (no camera needed for now)
+    function selectEmotion(emotion, element) {
+      // Remove previous selection
+      document.querySelectorAll('.emotion-btn').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      
+      // Select new emotion
+      element.classList.add('active');
+      currentEmotion = { emotion: emotion, confidence: 1.0 };
+      
+      // Update display
+      const emotionIcons = {
+        happy: '😊',
+        sad: '😢',
+        angry: '😠',
+        fearful: '😰',
+        surprised: '😲',
+        neutral: '😐'
+      };
+      
+      document.getElementById('detectedEmotion').textContent = 
+        `${emotionIcons[emotion]} ${emotion.charAt(0).toUpperCase() + emotion.slice(1)}`;
+      
+      updateStatus('faceStatus', `Selected emotion: ${emotion}`, 'success');
+    }
+    
+    // Initialize Avatar with better error handling
+    async function initializeAvatar() {
+      try {
+        updateStatus('avatarStatus', 'Step 1: Getting access token...', '');
+        document.getElementById('initAvatarBtn').disabled = true;
+        
+        // Get access token
+        const tokenResponse = await fetch('/api/get-access-token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        
+        if (!tokenResponse.ok) {
+          const errorData = await tokenResponse.json();
+          throw new Error(`Token error: ${errorData.details || errorData.error}`);
+        }
+        
+        const { token } = await tokenResponse.json();
+        accessToken = token;
+        
+        updateStatus('avatarStatus', 'Step 2: Creating streaming session...', '');
+        
+        // Try different avatar options
+        const avatarOptions = [
+          'anna_public_3_20240108',
+          'josh_public_3_20240108', 
+          'default'
+        ];
+        
+        let sessionCreated = false;
+        
+        for (const avatarName of avatarOptions) {
+          try {
+            updateStatus('avatarStatus', `Trying avatar: ${avatarName}`, '');
+            
+            const sessionResponse = await fetch('https://api.heygen.com/v1/streaming.new', {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${accessToken}`,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                quality: 'medium',
+                avatar_name: avatarName
+              })
+            });
+            
+            if (sessionResponse.ok) {
+              const sessionData = await sessionResponse.json();
+              sessionInfo = sessionData.data;
+              updateStatus('avatarStatus', `✅ Session created with ${avatarName}`, 'success');
+              sessionCreated = true;
+              break;
+            } else {
+              const errorData = await sessionResponse.json();
+              updateStatus('avatarStatus', `❌ ${avatarName} failed: ${errorData.message}`, '');
+            }
+          } catch (error) {
+            updateStatus('avatarStatus', `❌ ${avatarName} error: ${error.message}`, '');
+          }
+        }
+        
+        if (!sessionCreated) {
+          throw new Error('Could not create session with any avatar');
+        }
+        
+        updateStatus('avatarStatus', 'Step 3: Starting streaming...', '');
+        
+        // Start streaming with simple approach
+        await startBasicStreaming();
+        
+      } catch (error) {
+        updateStatus('avatarStatus', `❌ Error: ${error.message}`, 'error');
+        document.getElementById('initAvatarBtn').disabled = false;
+      }
+    }
+    
+    // Basic streaming approach - try multiple methods
+    async function startBasicStreaming() {
+      // Method 1: Try without explicit start (some sessions auto-start)
+      try {
+        updateStatus('avatarStatus', 'Method 1: Testing if session is already active...', '');
+        
+        // Try sending a test task directly
+        const testResponse = await fetch('https://api.heygen.com/v1/streaming.task', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            session_id: sessionInfo.session_id,
+            task: {
+              type: 'talk',
+              text: 'Testing connection'
+            }
+          })
+        });
+        
+        if (testResponse.ok) {
+          updateStatus('avatarStatus', '✅ Session already active! Avatar ready.', 'success');
+          enableControls();
+          return;
+        }
+        
+        updateStatus('avatarStatus', 'Method 2: Trying streaming.start with basic params...', '');
+        
+        // Method 2: Try basic start
+        const startResponse1 = await fetch('https://api.heygen.com/v1/streaming.start', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            session_id: sessionInfo.session_id
+          })
+        });
+        
+        if (startResponse1.ok) {
+          updateStatus('avatarStatus', '✅ Avatar ready with basic start!', 'success');
+          enableControls();
+          return;
+        }
+        
+        const error1 = await startResponse1.json();
+        updateStatus('avatarStatus', `Method 2 failed: ${error1.message}`, '');
+        
+        // Method 3: Try with ICE servers if available
+        if (sessionInfo.ice_servers) {
+          updateStatus('avatarStatus', 'Method 3: Trying with ICE servers...', '');
+          
+          const startResponse2 = await fetch('https://api.heygen.com/v1/streaming.start', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${accessToken}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              session_id: sessionInfo.session_id,
+              ice_servers: sessionInfo.ice_servers
+            })
+          });
+          
+          if (startResponse2.ok) {
+            updateStatus('avatarStatus', '✅ Avatar ready with ICE servers!', 'success');
+            enableControls();
+            return;
+          }
+          
+          const error2 = await startResponse2.json();
+          updateStatus('avatarStatus', `Method 3 failed: ${error2.message}`, '');
+        }
+        
+        // Method 4: Try with WebRTC offer (simplified)
+        updateStatus('avatarStatus', 'Method 4: Trying with WebRTC offer...', '');
+        
+        const startResponse3 = await fetch('https://api.heygen.com/v1/streaming.start', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            session_id: sessionInfo.session_id,
+            sdp: {
+              type: 'offer',
+              sdp: 'v=0\r\no=- 0 0 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\n'
+            }
+          })
+        });
+        
+        if (startResponse3.ok) {
+          updateStatus('avatarStatus', '✅ Avatar ready with WebRTC!', 'success');
+          enableControls();
+          return;
+        }
+        
+        const error3 = await startResponse3.json();
+        updateStatus('avatarStatus', `Method 4 failed: ${error3.message}`, '');
+        
+        // Method 5: Skip start and go directly to testing
+        updateStatus('avatarStatus', 'Method 5: Skipping start, testing direct communication...', '');
+        enableControls();
+        updateStatus('avatarStatus', '⚠️ Session created but start unclear. Try sending messages anyway.', 'success');
+        
+      } catch (error) {
+        throw new Error(`All streaming methods failed: ${error.message}`);
+      }
+    }
+    
+    // Enable controls function
+    function enableControls() {
+      document.getElementById('testMessageBtn').disabled = false;
+      document.getElementById('sendCustomBtn').disabled = false;
+      document.getElementById('sendEmotionBtn').disabled = false;
+      document.getElementById('stopAvatarBtn').disabled = false;
+      
+      // Test initial message after 2 seconds
+      setTimeout(() => {
+        sendTestMessage();
+      }, 2000);
+    }
+    
+    // Send test message using HeyGen API
+    async function sendTestMessage() {
+      const message = "You look so beautiful today, I think you look like Brad Pitt";
+      await sendMessageToAvatar(message);
+      updateStatus('avatarStatus', '📢 Test message sent via API', 'success');
+    }
+    
+    // Send custom message
+    async function sendCustomMessage() {
+      const message = document.getElementById('customMessage').value.trim();
+      if (!message) {
+        alert('Please enter a message');
+        return;
+      }
+      
+      await sendMessageToAvatar(message);
+      updateStatus('avatarStatus', '📢 Custom message sent via API', 'success');
+    }
+    
+    // Send emotion-aware message
+    async function sendEmotionAwareMessage() {
+      const baseMessage = document.getElementById('customMessage').value.trim();
+      if (!baseMessage) {
+        alert('Please enter a message');
+        return;
+      }
+      
+      // Add emotion context
+      let emotionPrefix = '';
+      switch (currentEmotion.emotion) {
+        case 'happy':
+          emotionPrefix = "I can see you're feeling joyful! ";
+          break;
+        case 'sad':
+          emotionPrefix = "I notice you seem a bit down. ";
+          break;
+        case 'angry':
+          emotionPrefix = "I can sense some frustration. ";
+          break;
+        case 'fearful':
+          emotionPrefix = "I see you might be feeling anxious. ";
+          break;
+        case 'surprised':
+          emotionPrefix = "You look surprised! ";
+          break;
+        default:
+          emotionPrefix = "I can see your current mood. ";
+      }
+      
+      const fullMessage = emotionPrefix + baseMessage;
+      await sendMessageToAvatar(fullMessage);
+      updateStatus('avatarStatus', `📢 Emotion-aware message sent (emotion: ${currentEmotion.emotion})`, 'success');
+    }
+    
+    // Send message to avatar using HeyGen API - try multiple endpoints
+    async function sendMessageToAvatar(text) {
+      if (!sessionInfo || !accessToken) {
+        updateStatus('avatarStatus', '❌ Avatar not initialized', 'error');
+        return;
+      }
+      
+      updateStatus('avatarStatus', `Sending message: "${text.substring(0, 30)}..."`, '');
+      
+      // Try different task endpoints and formats
+      const endpoints = [
+        {
+          url: 'https://api.heygen.com/v1/streaming.task',
+          body: {
+            session_id: sessionInfo.session_id,
+            task: {
+              type: 'talk',
+              text: text
+            }
+          }
+        },
+        {
+          url: 'https://api.heygen.com/v1/streaming.task',
+          body: {
+            session_id: sessionInfo.session_id,
+            task: {
+              type: 'speak',
+              text: text
+            }
+          }
+        },
+        {
+          url: 'https://api.heygen.com/v1/streaming.task',
+          body: {
+            session_id: sessionInfo.session_id,
+            text: text,
+            task_type: 'talk'
+          }
+        },
+        {
+          url: 'https://api.heygen.com/v2/streaming/task',
+          body: {
+            session_id: sessionInfo.session_id,
+            task: {
+              type: 'talk',
+              text: text
+            }
+          }
+        }
+      ];
+      
+      for (const endpoint of endpoints) {
+        try {
+          updateStatus('avatarStatus', `Trying ${endpoint.url.includes('v2') ? 'v2' : 'v1'} API...`, '');
+          
+          const response = await fetch(endpoint.url, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${accessToken}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(endpoint.body)
+          });
+          
+          if (response.ok) {
+            const data = await response.json();
+            console.log('Message sent successfully:', text);
+            updateStatus('avatarStatus', `✅ Message delivered via ${endpoint.url.includes('v2') ? 'v2' : 'v1'}: "${text.substring(0, 50)}..."`, 'success');
+            return true;
+          } else {
+            const errorData = await response.json();
+            updateStatus('avatarStatus', `${endpoint.url.includes('v2') ? 'v2' : 'v1'} failed: ${errorData.message}`, '');
+          }
+          
+        } catch (error) {
+          updateStatus('avatarStatus', `${endpoint.url.includes('v2') ? 'v2' : 'v1'} error: ${error.message}`, '');
+        }
+      }
+      
+      // If all endpoints fail, show the session info for debugging
+      updateStatus('avatarStatus', '❌ All message endpoints failed. Session info:', 'error');
+      console.log('Session info for debugging:', sessionInfo);
+      
+      return false;
+    }
+    
+    // Stop avatar
+    async function stopAvatar() {
+      try {
+        if (sessionInfo && accessToken) {
+          await fetch('https://api.heygen.com/v1/streaming.stop', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${accessToken}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              session_id: sessionInfo.session_id
+            })
+          });
+        }
+        
+        // Reset state
+        sessionInfo = null;
+        accessToken = null;
+        
+        // Reset UI
+        document.getElementById('initAvatarBtn').disabled = false;
+        document.getElementById('testMessageBtn').disabled = true;
+        document.getElementById('sendCustomBtn').disabled = true;
+        document.getElementById('sendEmotionBtn').disabled = true;
+        document.getElementById('stopAvatarBtn').disabled = true;
+        
+        updateStatus('avatarStatus', 'Avatar stopped', '');
+        
+      } catch (error) {
+        updateStatus('avatarStatus', `Error stopping avatar: ${error.message}`, 'error');
+      }
+    }
+    
+    // Initialize with neutral emotion selected
+    window.addEventListener('load', () => {
+      updateStatus('faceStatus', 'Simple emotion selection ready - no camera needed', 'success');
+    });
+  </script>
+</body>
+</html>

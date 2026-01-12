@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HeyGen API Endpoint Tester</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    
+    .container {
+      background: white;
+      border-radius: 10px;
+      padding: 30px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    h1 {
+      color: #333;
+      text-align: center;
+    }
+    
+    .test-section {
+      margin: 20px 0;
+      padding: 20px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+    }
+    
+    button {
+      padding: 10px 20px;
+      margin: 5px;
+      border: none;
+      border-radius: 5px;
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+    }
+    
+    button:hover {
+      background: #0056b3;
+    }
+    
+    .result {
+      margin-top: 10px;
+      padding: 10px;
+      background: #f0f0f0;
+      border-radius: 5px;
+      font-family: monospace;
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    
+    .result.error {
+      background: #fee;
+      color: #c00;
+    }
+    
+    .result.success {
+      background: #efe;
+      color: #060;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🔧 HeyGen API Endpoint Tester</h1>
+    
+    <div class="test-section">
+      <h2>1. Test Server Token Endpoint</h2>
+      <button onclick="testServerToken()">Test /api/get-access-token</button>
+      <div id="serverTokenResult" class="result">Click button to test...</div>
+    </div>
+    
+    <div class="test-section">
+      <h2>2. Direct API Token Test</h2>
+      <button onclick="testDirectToken()">Test Direct Token Creation</button>
+      <div id="directTokenResult" class="result">Click button to test...</div>
+    </div>
+    
+    <div class="test-section">
+      <h2>3. Test Streaming Endpoints</h2>
+      <button onclick="testStreamingEndpoints()">Test All Streaming Endpoints</button>
+      <div id="streamingResult" class="result">Click button to test...</div>
+    </div>
+  </div>
+
+  <script>
+    // Test server token endpoint
+    async function testServerToken() {
+      const resultEl = document.getElementById('serverTokenResult');
+      resultEl.textContent = 'Testing...';
+      resultEl.className = 'result';
+      
+      try {
+        const response = await fetch('/api/get-access-token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+          resultEl.textContent = 'SUCCESS!\n' + JSON.stringify(data, null, 2);
+          resultEl.className = 'result success';
+        } else {
+          resultEl.textContent = 'ERROR:\n' + JSON.stringify(data, null, 2);
+          resultEl.className = 'result error';
+        }
+      } catch (error) {
+        resultEl.textContent = 'FETCH ERROR:\n' + error.message;
+        resultEl.className = 'result error';
+      }
+    }
+    
+    // Test direct token creation
+    async function testDirectToken() {
+      const resultEl = document.getElementById('directTokenResult');
+      resultEl.textContent = 'Fetching API key from server...';
+      resultEl.className = 'result';
+      
+      try {
+        // First get the API key from server
+        const keyResponse = await fetch('/api/get-api-key');
+        if (!keyResponse.ok) {
+          throw new Error('Server endpoint /api/get-api-key not found. Add it to server.js');
+        }
+        
+        const { apiKey } = await keyResponse.json();
+        
+        resultEl.textContent = 'Got API key, testing token creation...';
+        
+        // Try different token endpoints
+        const endpoints = [
+          'https://api.heygen.com/v1/streaming.create_token',
+          'https://api.heygen.com/v1/streaming/token',
+          'https://api.heygen.com/v2/streaming/token'
+        ];
+        
+        for (const endpoint of endpoints) {
+          resultEl.textContent += `\n\nTrying ${endpoint}...`;
+          
+          try {
+            const response = await fetch(endpoint, {
+              method: 'POST',
+              headers: {
+                'x-api-key': apiKey,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({})
+            });
+            
+            const data = await response.json();
+            
+            if (response.ok) {
+              resultEl.textContent += `\n✅ SUCCESS at ${endpoint}!\n${JSON.stringify(data, null, 2)}`;
+              resultEl.className = 'result success';
+              break;
+            } else {
+              resultEl.textContent += `\n❌ Failed: ${response.status}\n${JSON.stringify(data, null, 2)}`;
+            }
+          } catch (err) {
+            resultEl.textContent += `\n❌ Error: ${err.message}`;
+          }
+        }
+        
+      } catch (error) {
+        resultEl.textContent = 'ERROR:\n' + error.message;
+        resultEl.className = 'result error';
+      }
+    }
+    
+    // Test streaming endpoints
+    async function testStreamingEndpoints() {
+      const resultEl = document.getElementById('streamingResult');
+      resultEl.textContent = 'Testing streaming endpoints...';
+      resultEl.className = 'result';
+      
+      try {
+        // Get token first
+        const tokenResponse = await fetch('/api/get-access-token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        
+        if (!tokenResponse.ok) {
+          throw new Error('Failed to get token');
+        }
+        
+        const { token } = await tokenResponse.json();
+        resultEl.textContent = 'Got token, testing endpoints...\n';
+        
+        // Test different streaming endpoints
+        const tests = [
+          {
+            name: 'New Session (v1)',
+            url: 'https://api.heygen.com/v1/streaming.new',
+            method: 'POST',
+            body: {
+              quality: 'medium',
+              avatar_name: 'anna_public_3_20240108'
+            }
+          },
+          {
+            name: 'New Session (v2)',
+            url: 'https://api.heygen.com/v2/streaming/new',
+            method: 'POST',
+            body: {
+              quality: 'medium',
+              avatar_name: 'anna_public_3_20240108'
+            }
+          },
+          {
+            name: 'List Avatars',
+            url: 'https://api.heygen.com/v1/streaming/avatar.list',
+            method: 'GET'
+          }
+        ];
+        
+        for (const test of tests) {
+          resultEl.textContent += `\n\nTesting ${test.name}...\n`;
+          
+          try {
+            const options = {
+              method: test.method,
+              headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+              }
+            };
+            
+            if (test.body) {
+              options.body = JSON.stringify(test.body);
+            }
+            
+            const response = await fetch(test.url, options);
+            const data = await response.json();
+            
+            if (response.ok) {
+              resultEl.textContent += `✅ SUCCESS!\n${JSON.stringify(data, null, 2).substring(0, 200)}...`;
+            } else {
+              resultEl.textContent += `❌ Failed: ${response.status}\n${JSON.stringify(data, null, 2)}`;
+            }
+          } catch (err) {
+            resultEl.textContent += `❌ Error: ${err.message}`;
+          }
+        }
+        
+      } catch (error) {
+        resultEl.textContent = 'ERROR:\n' + error.message;
+        resultEl.className = 'result error';
+      }
+    }
+  </script>
+</body>
+</html>

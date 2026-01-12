@@ -1,0 +1,284 @@
+const express = require('express');
+const cors = require('cors');
+const dotenv = require('dotenv');
+const { Server } = require('socket.io');
+const http = require('http');
+const path = require('path');
+const axios = require('axios');
+
+// Load environment variables
+dotenv.config();
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: {
+    origin: "*",
+    methods: ["GET", "POST"]
+  }
+});
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+app.use(express.static(path.join(__dirname, '../public')));
+
+// HeyGen API configuration
+const HEYGEN_API_KEY = process.env.HEYGEN_API_KEY;
+
+// Enhanced user session management
+class UserSession {
+  constructor(socketId, profile) {
+    this.socketId = socketId;
+    this.profile = profile;
+    this.emotions = [];
+    this.conversationHistory = [];
+    this.emotionPatterns = {
+      dominant: null,
+      frequency: {},
+      averageIntensity: {},
+      current: { emotion: 'neutral', intensity: 50 }
+    };
+    this.lastEmotionTime = null;
+    this.sessionStart = new Date();
+  }
+
+  addEmotion(emotion, intensity, source = 'detection') {
+    const emotionData = {
+      emotion,
+      intensity,
+      source,
+      timestamp: new Date()
+    };
+    
+    this.emotions.push(emotionData);
+    this.lastEmotionTime = new Date();
+    this.emotionPatterns.current = { emotion, intensity };
+    this.updateEmotionPatterns();
+    
+    return emotionData;
+  }
+
+  addMessage(sender, message, emotion = null) {
+    this.conversationHistory.push({
+      sender,
+      message,
+      emotion: emotion || this.emotionPatterns.current,
+      timestamp: new Date()
+    });
+  }
+
+  updateEmotionPatterns() {
+    const recentEmotions = this.emotions.slice(-20);
+    
+    this.emotionPatterns.frequency = {};
+    recentEmotions.forEach(e => {
+      this.emotionPatterns.frequency[e.emotion] = 
+        (this.emotionPatterns.frequency[e.emotion] || 0) + 1;
+    });
+    
+    let maxFreq = 0;
+    for (const [emotion, freq] of Object.entries(this.emotionPatterns.frequency)) {
+      if (freq > maxFreq) {
+        maxFreq = freq;
+        this.emotionPatterns.dominant = emotion;
+      }
+    }
+  }
+
+  getCurrentEmotionContext() {
+    return {
+      current: this.emotionPatterns.current,
+      dominant: this.emotionPatterns.dominant,
+      pattern: this.emotionPatterns.frequency,
+      recentHistory: this.emotions.slice(-5)
+    };
+  }
+
+  getSummary() {
+    const duration = (new Date() - this.sessionStart) / 1000 / 60;
+    return {
+      duration: Math.round(duration),
+      totalEmotions: this.emotions.length,
+      totalMessages: this.conversationHistory.length,
+      emotionPatterns: this.emotionPatterns,
+      profile: this.profile
+    };
+  }
+}
+
+// Store active sessions
+const activeSessions = new Map();
+
+// IMPORTANT: Endpoint to get access token for Streaming Avatar SDK
+app.post('/api/get-access-token', async (req, res) => {
+  try {
+    console.log('Requesting access token from HeyGen...');
+    
+    const response = await axios.post(
+      'https://api.heygen.com/v1/streaming.create_token',
+      {},
+      {
+        headers: {
+          'x-api-key': HEYGEN_API_KEY,
+          'Content-Type': 'application/json'
+        }
+      }
+    );
+
+    console.log('Access token created successfully');
+    res.json({ 
+      token: response.data.data.token,
+      expiration: response.data.data.expiration 
+    });
+    
+  } catch (error) {
+    console.error('Error creating access token:', error.response?.data || error.message);
+    res.status(500).json({ 
+      error: 'Failed to create access token',
+      details: error.response?.data || error.message 
+    });
+  }
+});
+
+// Endpoint to get API key (for testing only - remove in production!)
+app.get('/api/get-api-key', (req, res) => {
+  res.json({ apiKey: HEYGEN_API_KEY });
+});
+
+// WebSocket connection handling
+io.on('connection', (socket) => {
+  console.log('Client connected:', socket.id);
+
+  socket.on('disconnect', () => {
+    console.log('Client disconnected:', socket.id);
+    const session = activeSessions.get(socket.id);
+    if (session) {
+      console.log('Session summary:', session.getSummary());
+    }
+    activeSessions.delete(socket.id);
+  });
+
+  // Store enhanced user profile
+  socket.on('save-user-profile', (profile) => {
+    const session = new UserSession(socket.id, profile);
+    activeSessions.set(socket.id, session);
+    console.log('Enhanced user profile saved:', profile.nickname);
+    socket.emit('profile-saved', { success: true });
+  });
+
+  // Handle emotion data from client-side detection
+  socket.on('emotion-detected', (data) => {
+    const session = activeSessions.get(socket.id);
+    if (!session) return;
+    
+    const emotionData = session.addEmotion(data.emotion, data.intensity, data.source);
+    
+    socket.emit('emotion-acknowledged', {
+      received: emotionData,
+      context: session.getCurrentEmotionContext()
+    });
+  });
+
+  // Handle user messages with emotion context
+  socket.on('user-message', (data) => {
+    const session = activeSessions.get(socket.id);
+    if (!session) return;
+    
+    session.addMessage('user', data.message);
+    
+    const emotionContext = session.getCurrentEmotionContext();
+    
+    // Generate emotion-aware response
+    const response = generateEmotionAwareResponse(
+      data.message,
+      session.profile,
+      emotionContext
+    );
+    
+    session.addMessage('avatar', response.text);
+    
+    socket.emit('message-response', {
+      text: response.text,
+      emotionContext: emotionContext,
+      suggestions: response.suggestions
+    });
+  });
+
+  // Get session insights
+  socket.on('get-insights', () => {
+    const session = activeSessions.get(socket.id);
+    if (!session) return;
+    
+    socket.emit('session-insights', {
+      summary: session.getSummary(),
+      recommendations: generateRecommendations(session)
+    });
+  });
+});
+
+// Generate emotion-aware response
+function generateEmotionAwareResponse(message, profile, emotionContext) {
+  const { current, dominant } = emotionContext;
+  const name = profile.nickname || 'friend';
+  
+  let response = { text: '', suggestions: [] };
+  
+  // High-intensity emotion responses
+  if (current.intensity > 70) {
+    switch (current.emotion) {
+      case 'joy':
+        response.text = `${name}, I can sense your happiness! Your positive energy is wonderful. `;
+        response.suggestions = ['celebration', 'gratitude practice'];
+        break;
+      case 'sadness':
+        response.text = `${name}, I notice you're feeling down. I'm here for you. `;
+        response.suggestions = ['breathing exercise', 'talk it out'];
+        break;
+      case 'anger':
+        response.text = `${name}, I understand you're frustrated. Let's work through this together. `;
+        response.suggestions = ['cool down technique', 'express feelings'];
+        break;
+      case 'fear':
+        response.text = `${name}, I sense some anxiety. You're safe here. `;
+        response.suggestions = ['grounding exercise', 'reassurance'];
+        break;
+    }
+  }
+  
+  response.text += `Let me help you with your ${profile.goal} journey.`;
+  
+  return response;
+}
+
+// Generate recommendations
+function generateRecommendations(session) {
+  const { emotionPatterns, profile } = session;
+  const recommendations = [];
+  
+  if (emotionPatterns.dominant === 'sadness' || emotionPatterns.dominant === 'anger') {
+    recommendations.push({
+      type: 'emotional support',
+      suggestion: 'Consider mindfulness or breathing exercises',
+      reason: `High frequency of ${emotionPatterns.dominant} detected`
+    });
+  }
+  
+  return recommendations;
+}
+
+// Health check
+app.get('/health', (req, res) => {
+  res.json({ 
+    status: 'OK', 
+    timestamp: new Date().toISOString(),
+    activeSessions: activeSessions.size
+  });
+});
+
+// Start server
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => {
+  console.log(`Server running on http://localhost:${PORT}`);
+  console.log('HeyGen Streaming Avatar SDK enabled');
+});

@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HeyGen Streaming — Non-Verbal Test Harness</title>
+  <style>
+    :root{--ink:#0f172a;--muted:#64748b;--bg:#f6f7fb;--card:#fff;--acc:#2563eb;--ok:#059669;--warn:#b45309;--err:#b91c1c}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:ui-sans-serif,system-ui,Segoe UI,Roboto;background:var(--bg);color:var(--ink)}
+    .wrap{max-width:1100px;margin:0 auto;padding:20px}
+    h1{margin:0 0 6px;font-size:22px}
+    .hint{color:var(--muted);font-size:12px;margin-bottom:12px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .card{background:var(--card);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.06);padding:14px}
+    label{font-size:12px;color:var(--muted);display:block;margin-bottom:6px}
+    input[type="text"],input[type="number"],select{width:100%;padding:10px;border:1px solid #e5e7eb;border-radius:10px;background:#fff;font-size:14px}
+    .row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+    button{padding:10px 12px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-size:14px;cursor:pointer}
+    button:disabled{opacity:.6;cursor:not-allowed}
+    .b-ok{background:var(--ok)} .b-warn{background:var(--warn)} .b-err{background:var(--err)}
+    video{width:100%;height:360px;background:#000;border-radius:12px;object-fit:contain}
+    .toolbar{display:flex;flex-wrap:wrap;gap:8px}
+    .log{background:#0b1021;color:#c6d2ff;border-radius:10px;padding:10px;height:200px;overflow:auto;font:12px ui-monospace,Menlo,Consolas,monospace}
+    .cols-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .cols-2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+    .section-title{font-weight:600;margin-bottom:8px}
+    .subtle{font-size:12px;color:#94a3b8}
+    .hr{height:1px;background:#e2e8f0;margin:12px 0}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>HeyGen Interactive Streaming — Non-Verbal Test</h1>
+  <div class="hint">This tests all available non-verbal cues in <b>Streaming</b>: <b>voice emotion + rate at start</b>, <b>automatic expressions via content</b>, <b>listening animation via mic on/off</b>, and <b>interrupt</b>. (Note: gestures/smiles/nods are not triggerable via API in Streaming.)</div>
+
+  <div class="grid">
+    <div class="card">
+      <label>Avatar stream</label>
+      <video id="v" autoplay playsinline></video>
+      <div class="toolbar" style="margin-top:10px">
+        <button id="bInit" onclick="initSession()">Initialize</button>
+        <button id="bStop" class="b-err" onclick="stopSession()" disabled>Stop</button>
+      </div>
+      <div class="hr"></div>
+      <div class="row">
+        <div style="flex:1">
+          <label>Manual token (fallback) — leave empty to use /api/get-access-token</label>
+          <input id="token" type="text" placeholder="Paste Bearer token here if no server route" />
+        </div>
+        <div style="width:150px">
+          <label>&nbsp;</label>
+          <button onclick="testGetToken()" class="b-ok" style="width:100%">Test Server Token</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="cols-2">
+        <div>
+          <label>Avatar name</label>
+          <input id="avatarName" type="text" value="anna_public_3_20240108" />
+        </div>
+        <div>
+          <label>Language (ISO)</label>
+          <input id="language" type="text" value="en" />
+        </div>
+      </div>
+      <div class="cols-3" style="margin-top:8px">
+        <div>
+          <label>Voice emotion (at start)</label>
+          <select id="voiceEmotion">
+            <option>FRIENDLY</option>
+            <option>EXCITED</option>
+            <option>SERIOUS</option>
+            <option>SOOTHING</option>
+            <option>BROADCASTER</option>
+          </select>
+        </div>
+        <div>
+          <label>Rate (0.5–1.5)</label>
+          <input id="voiceRate" type="number" min="0.5" max="1.5" step="0.1" value="1.0" />
+        </div>
+        <div>
+          <label>Task type</label>
+          <select id="taskType">
+            <option value="talk" selected>talk (LLM/KB)</option>
+            <option value="repeat">repeat (echo)</option>
+          </select>
+        </div>
+      </div>
+      <div class="hr"></div>
+      <div class="row">
+        <div style="flex:1">
+          <label>Say text</label>
+          <input id="sayText" type="text" placeholder="Type what the avatar should say…" />
+        </div>
+        <div style="width:120px">
+          <label>&nbsp;</label>
+          <button onclick="sendSay()">Send</button>
+        </div>
+      </div>
+      <div class="hr"></div>
+      <div class="section-title">Automatic expression triggers (content-crafted)</div>
+      <div class="toolbar">
+        <button onclick="sendEmotionLine('happy')">Happy</button>
+        <button onclick="sendEmotionLine('sad')">Sad</button>
+        <button onclick="sendEmotionLine('angry')">Angry</button>
+        <button onclick="sendEmotionLine('surprise')">Surprise</button>
+        <button onclick="sendEmotionLine('calm')">Calm</button>
+      </div>
+      <div class="subtle" style="margin-top:6px">Tip: punctuation, interjections, and adjectives can boost visible cues from Avatar 3.0.</div>
+      <div class="hr"></div>
+      <div class="section-title">Live controls</div>
+      <div class="toolbar">
+        <button class="b-warn" onclick="interrupt()">Interrupt</button>
+        <button id="bListenOn" class="b-ok" onclick="setListening(true)">Listening ON</button>
+        <button id="bListenOff" onclick="setListening(false)">Listening OFF</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <label>Log</label>
+    <div id="log" class="log"></div>
+    <div class="hint">Safari/macOS: click once on the page to allow autoplay if video stays black.</div>
+  </div>
+</div>
+
+<script>
+let accessToken=null, session=null, pc=null, localMic=null, remoteStream=null;
+
+function log(msg, kind){
+  const el=document.getElementById('log');
+  const t=new Date().toLocaleTimeString();
+  const color = kind==='err' ? '#fca5a5' : kind==='ok' ? '#86efac' : kind==='warn' ? '#fde68a' : '#c6d2ff';
+  el.innerHTML += '<div style="color:'+color+'">['+t+'] '+msg+'</div>';
+  el.scrollTop=el.scrollHeight;
+}
+
+async function fetchServerToken(){
+  try{
+    const r = await fetch('/api/get-access-token',{method:'POST',headers:{'Content-Type':'application/json'}});
+    if(!r.ok) throw new Error('server /api/get-access-token failed');
+    const {token} = await r.json();
+    return token;
+  }catch(e){
+    return null;
+  }
+}
+
+async function testGetToken(){
+  const t = await fetchServerToken();
+  if(t){ document.getElementById('token').value = t; log('Server token OK','ok'); }
+  else{ log('Server token endpoint not available. Paste a token manually.','warn'); }
+}
+
+function lineFor(kind){
+  switch(kind){
+    case 'happy':
+      return "Oh wow—this is AMAZING!! I'm genuinely thrilled and smiling so big right now!";
+    case 'sad':
+      return "I’m so sorry… That’s really heavy, and my heart sinks hearing it.";
+    case 'angry':
+      return "This is not okay—I'm honestly frustrated and upset about what just happened.";
+    case 'surprise':
+      return "Wait—what?! I did NOT see that coming. That’s truly shocking!";
+    case 'calm':
+    default:
+      return "I understand. I’m here with you—staying calm, attentive, and present.";
+  }
+}
+
+async function initSession(){
+  try{
+    document.getElementById('bInit').disabled = true;
+    // 1) token: server route if present, otherwise manual input
+    accessToken = (await fetchServerToken()) || document.getElementById('token').value.trim();
+    if(!accessToken) throw new Error('No token. Use server route or paste one in the token field.');
+    log('Token ready','ok');
+
+    // 2) Create session with voice emotion+rate at start
+    const avatarName = document.getElementById('avatarName').value.trim() || 'anna_public_3_20240108';
+    const emotion = document.getElementById('voiceEmotion').value;
+    const rate = Math.max(0.5, Math.min(1.5, parseFloat(document.getElementById('voiceRate').value||'1.0')));
+    const language = document.getElementById('language').value.trim() || 'en';
+
+    log(`Creating session: emotion=${emotion}, rate=${rate}, lang=${language}`);
+    const rNew = await fetch('https://api.heygen.com/v1/streaming.new',{
+      method:'POST',
+      headers:{'Authorization':'Bearer '+accessToken,'Content-Type':'application/json'},
+      body:JSON.stringify({
+        quality:'medium',
+        avatar_name:avatarName,
+        voice:{ emotion: emotion, rate: rate },
+        language
+      })
+    });
+    if(!rNew.ok){ throw new Error('streaming.new failed: '+await rNew.text()); }
+    const jNew = await rNew.json();
+    session = jNew.data || jNew;
+    if(!session?.session_id) throw new Error('No session_id from streaming.new');
+    log('Session created','ok');
+
+    // 3) Setup WebRTC (remote stream + local mic track for listening animation)
+    await setupWebRTC();
+
+    document.getElementById('bStop').disabled = false;
+  }catch(e){
+    log('Init error: '+e.message,'err');
+    document.getElementById('bInit').disabled = false;
+  }
+}
+
+async function setupWebRTC(){
+  log('Setting up WebRTC…');
+  pc = new RTCPeerConnection({iceServers: session.ice_servers2 || session.ice_servers || []});
+
+  // Attach remote track to <video>
+  pc.ontrack = (ev)=>{
+    if(ev.streams && ev.streams[0]){
+      remoteStream = ev.streams[0];
+      document.getElementById('v').srcObject = remoteStream;
+      log('Remote media attached','ok');
+    }
+  };
+
+  // (Optional) capture mic so "Listening" is meaningful
+  try{
+    const ms = await navigator.mediaDevices.getUserMedia({ audio:true });
+    localMic = ms.getAudioTracks()[0];
+    pc.addTrack(localMic, ms);
+    log('Mic ready (you can toggle Listening ON/OFF)','ok');
+  }catch(e){
+    log('Mic permission not granted — Listening buttons will be disabled.','warn');
+    document.getElementById('bListenOn').disabled = true;
+    document.getElementById('bListenOff').disabled = true;
+  }
+
+  // SDP flow
+  if(session.sdp){
+    await pc.setRemoteDescription(new RTCSessionDescription(session.sdp));
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    const rStart = await fetch('https://api.heygen.com/v1/streaming.start',{
+      method:'POST',
+      headers:{'Authorization':'Bearer '+accessToken,'Content-Type':'application/json'},
+      body:JSON.stringify({ session_id: session.session_id, sdp:{ type:'answer', sdp: answer.sdp } })
+    });
+    if(!rStart.ok){ throw new Error('streaming.start failed: '+await rStart.text()); }
+    log('Streaming started','ok');
+  }else{
+    throw new Error('No remote SDP in streaming.new response');
+  }
+}
+
+async function stopSession(){
+  try{
+    if(pc){ pc.close(); pc=null; }
+    if(localMic){ localMic.stop(); localMic = null; }
+    if(session?.session_id && accessToken){
+      await fetch('https://api.heygen.com/v1/streaming.stop',{
+        method:'POST',
+        headers:{'Authorization':'Bearer '+accessToken,'Content-Type':'application/json'},
+        body:JSON.stringify({ session_id: session.session_id })
+      });
+      log('Session stopped','ok');
+    }
+  }catch(e){
+    log('Stop error: '+e.message,'err');
+  }finally{
+    session=null; accessToken=null;
+    document.getElementById('bInit').disabled = false;
+    document.getElementById('bStop').disabled = true;
+  }
+}
+
+function setListening(on){
+  if(!localMic){ log('Mic not available','warn'); return; }
+  localMic.enabled = !!on;
+  log('Listening '+(on?'ON':'OFF'), on?'ok':'warn');
+}
+
+async function interrupt(){
+  try{
+    if(!session?.session_id || !accessToken){ return; }
+    const r = await fetch('https://api.heygen.com/v1/streaming.interrupt',{
+      method:'POST',
+      headers:{'Authorization':'Bearer '+accessToken,'Content-Type':'application/json'},
+      body:JSON.stringify({ session_id: session.session_id })
+    });
+    if(!r.ok){ throw new Error(await r.text()); }
+    log('Interrupted current speech','ok');
+  }catch(e){
+    log('Interrupt failed: '+e.message,'err');
+  }
+}
+
+async function sendSay(){
+  if(!session?.session_id || !accessToken){ log('Init first','warn'); return; }
+  const txt = document.getElementById('sayText').value.trim();
+  if(!txt) return;
+  const tt = document.getElementById('taskType').value || 'talk';
+  await sendTask(txt, tt);
+}
+
+async function sendEmotionLine(kind){
+  if(!session?.session_id || !accessToken){ log('Init first','warn'); return; }
+  const tt = document.getElementById('taskType').value || 'talk';
+  const txt = lineFor(kind);
+  await sendTask(txt, tt);
+}
+
+async function sendTask(text, task_type){
+  try{
+    log(`Send ${task_type.toUpperCase()}: ${text.slice(0,120)}…`);
+    const r = await fetch('https://api.heygen.com/v1/streaming.task',{
+      method:'POST',
+      headers:{'Authorization':'Bearer '+accessToken,'Content-Type':'application/json'},
+      body:JSON.stringify({ session_id: session.session_id, text, task_type })
+    });
+    if(!r.ok){ throw new Error(await r.text()); }
+    log('Task sent','ok');
+  }catch(e){
+    log('Task error: '+e.message,'err');
+  }
+}
+</script>
+</body>
+</html>

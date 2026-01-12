@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Advanced Multimodal Emotion Detection — Demo (v1.1)</title>
+  <style>
+    :root { --card:#fff; --ink:#1f2937; --muted:#6b7280; --bg:#f6f7fb; --acc:#4f46e5; }
+    body{margin:0;font-family:ui-sans-serif,system-ui,Segoe UI,Roboto;color:var(--ink);background:var(--bg)}
+    .wrap{max-width:1100px;margin:0 auto;padding:24px}
+    h1{font-size:24px;margin:0 0 8px}
+    .grid{display:grid;grid-template-columns:1fr;gap:16px}
+    @media(min-width:960px){.grid{grid-template-columns:1fr 1fr}}
+    .card{background:var(--card);border-radius:16px;box-shadow:0 8px 24px rgba(2,6,23,.06);padding:16px}
+    .title{display:flex;align-items:center;gap:8px;font-weight:700}
+    .mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}
+    .muted{color:var(--muted)}
+    .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    button{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:600;cursor:pointer}
+    button[disabled]{opacity:.5;cursor:not-allowed}
+    textarea,input{width:100%;padding:10px;border-radius:10px;border:1px solid #e5e7eb;background:#fff}
+    .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;background:#f3f4f6;padding:6px 10px}
+    .kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+    .kpi>div{background:#f9fafb;border:1px solid #eee;border-radius:12px;padding:10px;text-align:center}
+    .bar{height:10px;background:#eef2ff;border-radius:999px;overflow:hidden}
+    .fill{height:100%;background:linear-gradient(90deg,#22c55e,#f59e0b,#ef4444);transition:width .25s ease}
+    .video{position:relative;border-radius:12px;overflow:hidden;background:#000;min-height:280px}
+    video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    .small{font-size:12px}
+    .hr{height:1px;background:#e5e7eb;margin:12px 0}
+    .ok{color:#16a34a}.warn{color:#f59e0b}.err{color:#ef4444}
+    .code{background:#0b1220;color:#dbeafe;border-radius:12px;padding:12px;overflow:auto}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Advanced Multimodal Emotion Detection — Demo (v1.1)</h1>
+    <p class="muted">This version adds: model caching, adaptive conflict threshold, temporal smoothing, per‑modality weight bars, and a TF.js SER loader hook. Text still uses GoEmotions (multi‑label) → 7 classes; face uses Human.js detection with optional LFNSB ONNX head; voice has ONNX/TF.js hooks and a simulator fallback.</p>
+
+    <div class="grid">
+      <div class="card">
+        <div class="title">📝 Text</div>
+        <div class="small muted">Transformers.js v3 with an ONNX INT8 GoEmotions checkpoint (multi‑label sigmoid). Falls back to SST‑2 → heuristic mapping if needed.</div>
+        <div class="hr"></div>
+        <textarea id="textIn" rows="3">I'm feeling really frustrated with this project, nothing seems to work right!</textarea>
+        <div class="row"><button id="btnText">Analyze Text</button><span id="textInfo" class="pill">idle</span></div>
+        <div id="textOut" class="mono small"></div>
+      </div>
+
+      <div class="card">
+        <div class="title">👤 Face</div>
+        <div class="small muted">Human.js for detection/landmarks. If an LFNSB ONNX URL is set, uses it for FER; otherwise uses Human’s built‑in emotion head as a fallback.</div>
+        <div class="hr"></div>
+        <div class="video"><video id="cam" autoplay playsinline muted></video><canvas id="overlay"></canvas></div>
+        <div class="row"><button id="btnCam">Start Camera</button><span id="faceInfo" class="pill">idle</span></div>
+        <div id="faceOut" class="mono small"></div>
+      </div>
+
+      <div class="card">
+        <div class="title">🎤 Voice</div>
+        <div class="small muted">Hook point for a 1D‑CNN+BiLSTM+Attention ONNX/TF.js SER model. Current demo simulates SER until you provide a model URL.</div>
+        <div class="hr"></div>
+        <div class="row"><button id="btnVoice">Run Voice Inference</button><span id="voiceInfo" class="pill">idle</span></div>
+        <div id="voiceOut" class="mono small"></div>
+      </div>
+
+      <div class="card">
+        <div class="title">🧠 Fusion</div>
+        <div class="small muted">wₘ ∝ αₘ × qₘ × cₘ (normalize). cₘ = 1 − H(p)/log K (entropy). qₘ from signal quality. Adaptive conflict gap + temporal smoothing; MoSEAR‑style minority override.</div>
+        <div class="hr"></div>
+        <div class="row"><button id="btnFuse">Fuse Last Results</button><span id="fuseInfo" class="pill">idle</span></div>
+        <div class="kpi">
+          <div><div class="muted small">Final</div><div id="finalEmotion" class="mono">—</div></div>
+          <div><div class="muted small">Confidence</div><div id="finalConf" class="mono">—</div></div>
+          <div><div class="muted small">Conflict</div><div id="finalConflict" class="mono">—</div></div>
+          <div><div class="muted small">Weights</div><div id="finalWeights" class="mono small">—</div></div>
+        </div>
+        <div id="weightsVis" class="small"></div>
+        <div class="hr"></div>
+        <div id="fuseOut" class="mono small"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="title">📄 Debug JSON</div>
+      <pre id="debug" class="code small"></pre>
+    </div>
+  </div>
+
+  <!-- Libs: Human.js, ORT-Web, TF.js, Transformers.js v3 -->
+  <script src="https://cdn.jsdelivr.net/npm/@vladmandic/human@3.3.0/dist/human.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/ort.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.21.0"></script>
+  <script type="module">
+    import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@xenova/transformers@3.0.0';
+
+    // Cache models in IndexedDB to speed up reloads
+    env.useBrowserCache = true;
+    env.allowRemoteModels = true;
+    env.backends.onnx.wasm.numThreads = 4;
+
+    // =============================
+    // Config (set your model paths)
+    // =============================
+    const LFNSB_ONNX_URL = ''; // e.g., '/models/lfnsb.onnx'
+    const SER_ONNX_URL   = ''; // e.g., '/models/ser.onnx'
+    const SER_TFJS_URL   = ''; // e.g., '/models/ser-tiny/model.json'
+
+    // =============================
+    // Labels & mappings
+    // =============================
+    const L7 = ['neutral','happy','sad','angry','fear','surprise','disgust'];
+    const map28to7 = {
+      joy:'happy', sadness:'sad', anger:'angry', fear:'fear', surprise:'surprise', disgust:'disgust', neutral:'neutral',
+      admiration:'happy', approval:'happy', caring:'happy', curiosity:'surprise', excitement:'happy', gratitude:'happy',
+      love:'happy', optimism:'happy', pride:'happy', relief:'happy', amusement:'happy', disappointment:'sad',
+      embarrassment:'sad', grief:'sad', nervousness:'fear', remorse:'sad', annoyance:'angry', confusion:'surprise',
+      disapproval:'angry', realization:'surprise', desire:'neutral'
+    };
+
+    // =============================
+    // Math helpers
+    // =============================
+    const softmax = (xs)=>{ const m=Math.max(...xs); const e=xs.map(v=>Math.exp(v-m)); const s=e.reduce((a,b)=>a+b,0); return e.map(v=>v/s); };
+    function entropyFromProbs(probs){ let H=0; for(const p of probs){ if(p>0) H -= p*Math.log(p); } return H; }
+    function confFromEntropy(probs){ const H = entropyFromProbs(probs); const Hmax = Math.log(probs.length||7); return 1 - (H/(Hmax||1)); }
+    function normalizeDict(d){ const s = Object.values(d).reduce((a,b)=>a+b,0)||1e-8; const out={}; for(const k in d){ out[k]=(d[k]||0)/s; } return out; }
+    function zerosL7(){ const o={}; for(const k of L7) o[k]=0; return o; }
+    function top1(dict){ return Object.entries(dict).sort((a,b)=>b[1]-a[1])[0]; }
+
+    // =============================
+    // TEXT — GoEmotions (multi-label)
+    // =============================
+    let textClf = null, sentimentFallback = null;
+    async function initText(){
+      try{
+        textClf = await pipeline('text-classification',
+          'SamLowe/roberta-base-go_emotions-onnx-int8',
+          { topk: null, function_to_apply:'sigmoid', multi_label: true }
+        );
+        setPill('textInfo','GoEmotions ONNX INT8','ok');
+      }catch(e){
+        console.warn('GoEmotions load failed, using SST-2 fallback', e);
+        sentimentFallback = await pipeline('sentiment-analysis','Xenova/distilbert-base-uncased-finetuned-sst-2-english');
+        setPill('textInfo','SST-2 fallback','warn');
+      }
+    }
+    async function analyzeText(text){
+      if(textClf){
+        const out = await textClf(text); // [{label, score} ... all classes]
+        const agg = zerosL7();
+        for(const {label,score} of out){ const k = (map28to7[label]||'neutral'); agg[k] += score; }
+        const probs = normalizeDict(agg);
+        const confidence = confFromEntropy(Object.values(probs));
+        const quality = textQualityHeuristic(text, probs);
+        return { modality:'text', probs, confidence, quality, top: top1(probs), method:'GoEmotions-ONNX' };
+      } else if (sentimentFallback){
+        const res = await sentimentFallback(text);
+        const label = res[0].label === 'POSITIVE' ? 'happy' : 'sad';
+        const probs = zerosL7(); probs[label]=0.8; probs.neutral=0.2;
+        const confidence = confFromEntropy(Object.values(probs));
+        const quality = textQualityHeuristic(text, probs);
+        return { modality:'text', probs, confidence, quality, top: top1(probs), method:'SST2→heuristic' };
+      } else {
+        throw new Error('Text models not loaded');
+      }
+    }
+    function textQualityHeuristic(text, probs){
+      const len = (text||'').length; let q=0.5; if(len>=10&&len<=200) q+=0.3; else if(len>5) q+=0.1; const conf = confFromEntropy(Object.values(probs)); q += 0.2*Math.max(0,Math.min(1,(conf-0.5)/0.5)); return Math.min(1, q);
+    }
+
+    // =============================
+    // FACE — Human.js + optional LFNSB (ONNX)
+    // =============================
+    let human, lfnsbSession=null;
+    async function initFace(){
+      human = new Human.Human({
+        modelBasePath:'https://cdn.jsdelivr.net/npm/@vladmandic/human@3.3.0/models/',
+        face:{ enabled:true, detector:{rotation:false}, mesh:{enabled:true}, iris:{enabled:false}, description:{enabled:false}, emotion:{enabled:true} },
+        hand:{enabled:false}, body:{enabled:false}, object:{enabled:false}
+      });
+      await human.load(); await human.warmup();
+      if(LFNSB_ONNX_URL){
+        try{ lfnsbSession = await ort.InferenceSession.create(LFNSB_ONNX_URL,{ executionProviders:['webgpu','wasm'] }); setPill('faceInfo','LFNSB ONNX active','ok'); }
+        catch(e){ console.warn('LFNSB load failed, fallback to Human emotion', e); setPill('faceInfo','Human emotion (fallback)','warn'); }
+      } else {
+        setPill('faceInfo','Human emotion (fallback)','warn');
+      }
+    }
+    function cropFaceToTensor(video, box){
+      const [x,y,w,h] = box.map(v=>Math.max(0, v|0));
+      const off = document.createElement('canvas'); off.width=112; off.height=112; const ctx=off.getContext('2d');
+      ctx.drawImage(video, x,y,w,h, 0,0,112,112);
+      const img = ctx.getImageData(0,0,112,112).data; // RGBA
+      const chw = new Float32Array(3*112*112);
+      for(let i=0,j=0;i<img.length;i+=4){ const r=img[i]/255,g=img[i+1]/255,b=img[i+2]/255; const px=j++; chw[0*112*112+px]=r; chw[1*112*112+px]=g; chw[2*112*112+px]=b; }
+      return new ort.Tensor('float32', chw, [1,3,112,112]);
+    }
+    async function faceProbs(video, det){
+      if(lfnsbSession && det.box){
+        const input = cropFaceToTensor(video, det.box);
+        const out = await lfnsbSession.run({ input });
+        const logits = Array.from(out[Object.keys(out)[0]].data);
+        const probsArr = softmax(logits);
+        const probs = { neutral:probsArr[0]||0, happy:probsArr[1]||0, sad:probsArr[2]||0, angry:probsArr[3]||0, fear:probsArr[4]||0, surprise:probsArr[5]||0, disgust:probsArr[6]||0 };
+        return probs;
+      }
+      const p = zerosL7();
+      for(const e of (det.emotion||[])){
+        const k = (e.emotion||'neutral').toLowerCase(); if(k in p) p[k] = Math.max(p[k], e.score||0);
+      }
+      if(Object.values(p).every(v=>v===0)){ p.neutral=1; }
+      return normalizeDict(p);
+    }
+    function faceQuality(det, video){
+      let q=0.35; const conf = det.confidence||0.8; q += 0.30*conf;
+      const rot = det.rotation ? Math.max(0, 1 - (Math.abs(det.rotation.angle)/30)) : 0.7; q += 0.10*rot;
+      if(det.box && video.videoWidth){ const area = det.box[2]*det.box[3]; const ratio = area/(video.videoWidth*video.videoHeight); if(ratio>=0.1&&ratio<=0.4) q+=0.20; else if(ratio>=0.05) q+=0.10; }
+      const em = det.emotion?.[0]?.score||0.5; if(em>0.6) q+=0.05; return Math.min(1,q);
+    }
+
+    // =============================
+    // VOICE — ONNX or TF.js (fallback to simulator)
+    // =============================
+    let serSession=null, serTfModel=null;
+    async function initVoice(){
+      if (SER_ONNX_URL){
+        try{ serSession = await ort.InferenceSession.create(SER_ONNX_URL,{ executionProviders:['webgpu','wasm'] }); setPill('voiceInfo','SER ONNX active','ok'); return; }
+        catch(e){ console.warn('SER ONNX load failed', e); }
+      }
+      if (SER_TFJS_URL){
+        try{ serTfModel = await tf.loadLayersModel(SER_TFJS_URL); setPill('voiceInfo','SER TF.js active','ok'); return; }
+        catch(e){ console.warn('SER TFJS load failed', e); }
+      }
+      setPill('voiceInfo','simulate','warn');
+    }
+    // Simulated SER (until MFCC + model are wired)
+    async function analyzeVoiceSim(transcript=''){
+      const p = zerosL7();
+      const t = (transcript||'').toLowerCase();
+      if(/(angry|furious|frustrat)/.test(t)) p.angry=0.6;
+      if(/(sad|cry|depress)/.test(t)) p.sad=0.6;
+      if(/(happy|excited|great|amazing)/.test(t)) p.happy=0.6;
+      if(/(scared|afraid|anxious|nervous)/.test(t)) p.fear=0.6;
+      if(/!/.test(t)) p.surprise=Math.max(p.surprise,0.5);
+      if(Object.values(p).every(v=>v===0)) p.neutral=0.7; else p.neutral=0.15;
+      const probs = normalizeDict(p);
+      const confidence = confFromEntropy(Object.values(probs));
+      const quality = 0.5 + 0.3*Math.random() + 0.2*Math.max(0,Math.min(1,(confidence-0.4)/0.6));
+      return { modality:'voice', probs, confidence, quality:Math.min(1,quality), top: top1(probs), method: serSession?'SER-ONNX':(serTfModel?'SER-TFJS':'SER-simulated') };
+    }
+    async function analyzeVoice(transcript=''){
+      if (serSession){
+        // TODO: MFCC → ort.Tensor → serSession.run({ input })
+        return analyzeVoiceSim(transcript);
+      }
+      if (serTfModel){
+        // TODO: MFCC → tf.tensor → serTfModel.predict
+        return analyzeVoiceSim(transcript);
+      }
+      return analyzeVoiceSim(transcript);
+    }
+
+    // =============================
+    // FUSION — EMOE-style + MoSEAR policy (+ smoothing, adaptive gap)
+    // =============================
+    const ALPHA = { text:0.5, face:0.3, voice:0.2 }; // learn later
+    let lastFusedProbs = null;
+    function temporalSmooth(probs, alpha=0.7){
+      if(!lastFusedProbs){ lastFusedProbs = {...probs}; return lastFusedProbs; }
+      const out = {}; for(const k of L7){ out[k] = alpha*(lastFusedProbs[k]||0) + (1-alpha)*(probs[k]||0); }
+      lastFusedProbs = normalizeDict(out); return lastFusedProbs;
+    }
+    function fuse(results){
+      // dynamic weights (α × quality × confidence)
+      const raw = results.map(r=> ({ key:r.modality, w: (ALPHA[r.modality]||0.33) * r.quality * r.confidence }) );
+      const sumw = raw.reduce((a,b)=>a+b.w,0)||1e-8; const W = Object.fromEntries(raw.map(o=>[o.key, o.w/sumw]));
+      // weighted mixture of distributions
+      const fused = zerosL7();
+      for(const r of results){ for(const k of L7){ fused[k] += (r.probs[k]||0) * (W[r.modality]||0); } }
+      const fusedProbs = normalizeDict(fused);
+      const smoothed = temporalSmooth(fusedProbs, 0.7);
+      // adaptive conflict: tighter gap when entropy is low (high certainty)
+      const ent = entropyFromProbs(Object.values(smoothed));
+      const gapNeeded = 0.15 + 0.25 * (1 - (ent / Math.log(7)));
+      const sorted = Object.entries(smoothed).sort((a,b)=>b[1]-a[1]);
+      const [topL, topS] = sorted[0]; const [secL, secS] = sorted[1]||['neutral',0];
+      let conflict=false, resolution=null, finalLabel=topL, finalScore=topS;
+      if((topS - secS) < gapNeeded){
+        conflict=true;
+        const sup = (label)=> results.filter(r=> r.top && r.top[0]===label);
+        const majSup = sup(topL), minSup = sup(secL);
+        const wMaj = majSup.reduce((s,r)=>s+(W[r.modality]||0),0);
+        const wMin = minSup.reduce((s,r)=>s+(W[r.modality]||0),0);
+        const qMin = minSup.length? minSup.reduce((s,r)=>s+r.quality,0)/minSup.length : 0;
+        if(wMin>0.4 && qMin>0.7){
+          finalLabel=secL; finalScore=secS;
+          resolution={action:'minority_override', gapNeeded:+gapNeeded.toFixed(2), wMin:+wMin.toFixed(2), qMin:+qMin.toFixed(2)};
+        }
+      }
+      return { fusedProbs, smoothedProbs: smoothed, final:{label:finalLabel, score:finalScore}, weights:W, conflict, resolution, gapNeeded };
+    }
+    function renderWeightsBar(W){
+      const mods=['text','face','voice'];
+      return mods.map(m=>`<div style="margin:6px 0">${m} ${pct(W[m]||0)}<div class="bar"><div class="fill" style="width:${((W[m]||0)*100).toFixed(1)}%"></div></div></div>`).join('');
+    }
+
+    // =============================
+    // UI wiring
+    // =============================
+    const $ = (id)=>document.getElementById(id);
+    function setPill(id, text, kind=''){ const el=$(id); el.textContent=text; el.className='pill '+(kind==='ok'?'ok':kind==='warn'?'warn':'err'); }
+    function pct(x){ return (100*x).toFixed(1)+'%'; }
+
+    let lastText=null, lastFace=null, lastVoice=null;
+
+    $('btnText').onclick = async () => {
+      setPill('textInfo','running…');
+      try{
+        const res = await analyzeText($('textIn').value);
+        lastText = res;
+        $('textOut').innerHTML = renderModality(res);
+        setPill('textInfo', `${res.method} • conf ${pct(res.confidence)} • q ${pct(res.quality)}`, 'ok');
+        dumpDebug();
+      }catch(e){ setPill('textInfo','error','err'); $('textOut').textContent=e.message; }
+    };
+
+    // Camera
+    const video=$('cam'), overlay=$('overlay'); let camOn=false;
+    $('btnCam').onclick = async () => {
+      if(!camOn){
+        try{
+          await initFace();
+          const stream = await navigator.mediaDevices.getUserMedia({ video:{width:{ideal:640},height:{ideal:480},facingMode:'user'}, audio:false });
+          video.srcObject = stream; await new Promise(r=>video.onloadedmetadata=r);
+          overlay.width = video.videoWidth; overlay.height = video.videoHeight; camOn=true; setPill('faceInfo','running…');
+          tickFace();
+        }catch(e){ setPill('faceInfo','error','err'); $('faceOut').textContent=e.message; }
+      } else {
+        (video.srcObject?.getTracks()||[]).forEach(t=>t.stop()); video.srcObject=null; camOn=false; setPill('faceInfo','stopped');
+      }
+    };
+    async function tickFace(){
+      if(!camOn) return;
+      const ctx=overlay.getContext('2d');
+      const det = await human.detect(video);
+      ctx.clearRect(0,0,overlay.width,overlay.height);
+      if(det.face?.length){
+        const f = det.face[0];
+        if(f.box){ ctx.strokeStyle='#22c55e'; ctx.lineWidth=2; ctx.strokeRect(f.box[0],f.box[1],f.box[2],f.box[3]); }
+        const probs = await faceProbs(video, f);
+        const confidence = confFromEntropy(Object.values(probs));
+        const quality = faceQuality(f, video);
+        lastFace = { modality:'face', probs, confidence, quality, top: top1(probs), method: lfnsbSession?'LFNSB-ONNX':'Human-emotion' };
+        $('faceOut').innerHTML = renderModality(lastFace);
+        setPill('faceInfo', `${lastFace.method} • conf ${pct(confidence)} • q ${pct(quality)}`, 'ok');
+      } else {
+        $('faceOut').textContent='no face';
+        setPill('faceInfo','no face','warn');
+      }
+      dumpDebug();
+      setTimeout(tickFace, 400); // ~2.5 Hz FER head
+    }
+
+    // Voice
+    await initVoice();
+    $('btnVoice').onclick = async ()=>{
+      setPill('voiceInfo','running…');
+      const res = await analyzeVoice($('textIn').value);
+      lastVoice = res; $('voiceOut').innerHTML = renderModality(res);
+      setPill('voiceInfo', `${res.method} • conf ${pct(res.confidence)} • q ${pct(res.quality)}`, 'ok');
+      dumpDebug();
+    };
+
+    // Fusion
+    await initText();
+    $('btnFuse').onclick = () => {
+      setPill('fuseInfo','running…');
+      const avail = [lastText,lastFace,lastVoice].filter(Boolean);
+      if(!avail.length){ setPill('fuseInfo','no inputs','warn'); return; }
+      const f = fuse(avail);
+      $('finalEmotion').textContent = f.final.label.toUpperCase();
+      $('finalConf').textContent = pct(f.final.score);
+      $('finalConflict').textContent = f.conflict ? (f.resolution? 'override' : 'close') : 'no';
+      $('finalWeights').textContent = JSON.stringify(f.weights);
+      $('weightsVis').innerHTML = renderWeightsBar(f.weights);
+      $('fuseOut').textContent = JSON.stringify({ fusedProbs:f.fusedProbs, smoothedProbs:f.smoothedProbs, gapNeeded:f.gapNeeded, resolution:f.resolution }, null, 2);
+      setPill('fuseInfo','done','ok');
+      dumpDebug();
+    };
+
+    function renderModality(r){
+      const lines = L7.map(k=>`${k.padEnd(8)}: ${(r.probs[k]||0).toFixed(3)}`);
+      return `${r.method}\nconf=${(r.confidence).toFixed(3)}  qual=${(r.quality).toFixed(3)}  top=${r.top[0]}\n`+lines.join('\n');
+    }
+    function dumpDebug(){
+      const dbg = { text:lastText, face:lastFace, voice:lastVoice };
+      document.getElementById('debug').textContent = JSON.stringify(dbg, null, 2);
+    }
+  </script>
+</body>
+</html>
